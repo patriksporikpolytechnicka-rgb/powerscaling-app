@@ -170,7 +170,7 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
       <textarea id="backupBox" style="margin-top:10px;display:none" placeholder="Paste backup text here"></textarea>
       <button id="btnDoImport" class="pri" style="margin-top:8px;display:none;width:100%">Restore from pasted backup</button>
     </div>
-    <div class="small" style="text-align:center;margin:10px 0">Powerscaler 2.5 · tier energy values are approximate</div>
+    <div class="small" style="text-align:center;margin:10px 0">Powerscaler 2.6 · tier energy values are approximate</div>
   </section>
 </main>
 
@@ -211,6 +211,8 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
   <h3>Stats (1–10)</h3>
   <div id="eStats"></div>
   <label>Abilities (comma separated)</label><input id="eAbil" placeholder="Regeneration, Teleportation, Time Stop">
+  <div class="small" style="margin-top:6px">Rarity decides how hard each one is to learn in OC mode.</div>
+  <div id="eAbilR"></div>
   <label>Notes</label><textarea id="eNotes" placeholder="Weaknesses, win conditions…"></textarea>
   <div class="row" style="margin-top:16px">
     <button id="eCancel">Cancel</button>
@@ -290,6 +292,13 @@ const SB = [0.5,5,7,9,12,34,274,343,1715,3430,34300,2.998e6,3e7,2.99e8,3e8,3e9,3
 const SPEED_MAX = 16;
 const STATS = [["str","Strength"],["iq","Intelligence"],["hax","Hax"],["stam","Stamina"],["skill","Combat skill"],["exp","Experience"]];
 const SOURCES = [["own","Mine"],["vsb","VS Battles"],["db","Death Battle"]];
+// Rarity of an ability/form: multiplies how hard it is to learn in OC mode
+const RARITY = [["common","Common",0.1,"#9aa3b2"],["uncommon","Uncommon",0.3,"#3ecf8e"],["rare","Rare",1,"#4da3ff"],
+  ["epic","Epic",3,"#b26bff"],["legendary","Legendary",10,"#ffb020"],["mythic","Mythic",30,"#ff4d2e"]];
+const rar = k=>RARITY.find(r=>r[0]===k)||RARITY[2];
+const abilRar = (c,name)=>((c.abilRarity||{})[name.toLowerCase()])||"rare";
+const rarChip = (name,k,extra)=>{ const r=rar(k); return `<span class="chip" style="border-color:${r[3]};color:${r[3]}">${esc(name)}${extra||""}</span>`; };
+const rarOpts = sel=>RARITY.map(r=>`<option value="${r[0]}" ${r[0]===(sel||"rare")?"selected":""}>${r[1]}</option>`).join("");
 const COLORS = ["#ff4d2e","#ffb020","#3ecf8e","#4da3ff","#b26bff","#ff5fa2","#2ec5d3","#c0d84a"];
 const UNITS = [["t","tons TNT",1],["kt","kilotons",1e3],["Mt","megatons",1e6],["Gt","gigatons",1e9],["Tt","teratons",1e12],
   ["Pt","petatons",1e15],["Et","exatons",1e18],["Zt","zettatons",1e21],["Yt","yottatons",1e24],["J","joules",1/4.184e9]];
@@ -391,6 +400,21 @@ function fixExampleNaruto(d){
   c.ratings.own=fresh.ratings.own;
   (c.feats||[]).forEach(f=>f.formId=klm);
 }
+const EXAMPLE_RARITY={
+  "Naruto Uzumaki":{abil:{"shadow clones":"uncommon","rasengan":"rare","rasenshuriken":"epic","sage mode":"epic","truth-seeking balls":"legendary","sensing":"common","lifespan drain (baryon)":"mythic"},
+    forms:{"Sage Mode":"rare","Kurama Chakra Mode":"epic","Kurama Link Mode":"epic","Six Paths Sage Mode":"legendary","Baryon Mode":"mythic"}},
+  "Goku":{abil:{"ki manipulation":"common","kamehameha":"rare","flight":"uncommon","instant transmission":"epic","ultra instinct":"mythic"},
+    forms:{"Super Saiyan":"rare","Super Saiyan Blue":"legendary","Mastered Ultra Instinct":"mythic"}},
+  "Saitama":{abil:{"superhuman physiology":"rare","limitless growth":"mythic"},forms:{}},
+  "Superman":{abil:{"heat vision":"rare","freeze breath":"uncommon","flight":"uncommon","solar absorption":"epic"},forms:{}}
+};
+function applyExampleRarity(d){
+  if(d.fixRarity1) return; d.fixRarity1=true;
+  d.chars.forEach(c=>{ const r=EXAMPLE_RARITY[c.name]; if(!r||!/Example entry/.test(c.notes||"")) return;
+    if(c.name==="Goku"&&!/kamehameha/i.test(c.abil||"")) c.abil=(c.abil?c.abil+", ":"")+"Kamehameha";
+    c.abilRarity=Object.assign({},r.abil,c.abilRarity||{});
+    c.forms.forEach(f=>{ if(!f.rarity&&r.forms[f.name]) f.rarity=r.forms[f.name]; }); });
+}
 function seed(){
   return {v:2,battles:[],settings:{src:"own",rules:{tl:true}},chars:[
     seedNaruto(),
@@ -400,7 +424,7 @@ function seed(){
         {id:uid(),name:"Super Saiyan",mult:50,apOv:null,spOv:null,tl:false},
         {id:uid(),name:"Super Saiyan Blue",mult:1,apOv:T("High 3-A Universe+"),spOv:S("Massively FTL+"),tl:false},
         {id:uid(),name:"Mastered Ultra Instinct",mult:1,apOv:T("High 3-A Universe+"),spOv:S("Massively FTL+"),tl:true}],
-      abil:"Ki Manipulation, Flight, Instant Transmission, Ultra Instinct",notes:"Example entry — edit or delete it."}),
+      abil:"Ki Manipulation, Kamehameha, Flight, Instant Transmission, Ultra Instinct",notes:"Example entry — edit or delete it."}),
     newChar({name:"Saitama",verse:"One Punch Man",stats:{str:10,iq:4,hax:2,stam:10,skill:6,exp:7},
       ratings:{own:{tier:T("4-A Multi-Solar System"),speed:S("Massively FTL"),dur:T("4-A Multi-Solar System")},vsb:null,db:null},
       forms:[{id:uid(),name:"Serious",mult:1,apOv:null,spOv:null,tl:false}],
@@ -446,7 +470,7 @@ function fixExampleNaruto3(d){
   const f=c&&c.forms.find(x=>x.name==="Six Paths Sage Mode");
   if(f&&(f.apOv==null||f.apOv==="")) f.apOv=T("4-B Solar System");
 }
-let db=load(); fixExampleNaruto(db); fixExampleNaruto2(db); fixExampleNaruto3(db); save();
+let db=load(); fixExampleNaruto(db); fixExampleNaruto2(db); fixExampleNaruto3(db); applyExampleRarity(db); save();
 function save(){ try{ localStorage.setItem(KEY,JSON.stringify(db)); }catch(e){ toast("Could not save — storage full? Try smaller pictures."); } }
 const byId=id=>db.chars.find(c=>c.id===id);
 const src=()=>db.settings.src||"own";
@@ -595,7 +619,7 @@ function showDetail(id){
         :`<div class="small" style="margin-top:8px">No feats yet. Add one and the calculator will tier it.</div>`}
     </div>
     <div class="card">${STATS.map(([sk,n])=>`<div class="stat"><span>${n}</span><div class="bar"><i style="width:${(c.stats?.[sk]||0)*10}%"></i></div><em>${c.stats?.[sk]||0}</em></div>`).join("")}</div>
-    ${abilList(c).length?`<div class="card"><div class="small">Abilities</div><div class="chips">${abilList(c).map(a=>`<span class="chip">${esc(a)}</span>`).join("")}</div></div>`:""}
+    ${abilList(c).length?`<div class="card"><div class="small">Abilities</div><div class="chips">${abilList(c).map(a=>rarChip(a,abilRar(c,a))).join("")}</div></div>`:""}
     ${c.notes?`<div class="card"><div class="small">Notes</div><div style="white-space:pre-wrap;margin-top:4px">${esc(c.notes)}</div></div>`:""}
     <div class="row" style="margin-top:6px"><button id="dVs">⚔️ Versus</button><button id="dEdit" class="pri">Edit</button></div>`;
   $("#dEdit").onclick=()=>{ closeSheet("detailSheet"); openEdit(id); };
@@ -639,7 +663,8 @@ function renderFormsEditor(){
       <div><div class="lbl">Or set AP tier</div><select data-fi="${i}" data-ff="apOv">${tierOpts(f.apOv??"","Auto (use ×)")}</select></div></div>
     <div class="row"><div><div class="lbl">Speed</div><select data-fi="${i}" data-ff="spOv">${speedOpts(f.spOv??"","Auto (√×)")}</select></div>
       <div><label style="margin:18px 0 0;display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:14px;color:var(--text)">
-        <input type="checkbox" data-fi="${i}" data-ff="tl" ${f.tl?"checked":""}> Time limit</label></div></div>`}
+        <input type="checkbox" data-fi="${i}" data-ff="tl" ${f.tl?"checked":""}> Time limit</label></div></div>
+    <div class="lbl">Rarity (OC learning)</div><select data-fi="${i}" data-ff="rarity">${rarOpts(f.rarity)}</select>`}
   </div>`).join("");
   $("#eForms").querySelectorAll("[data-fi]").forEach(el=>{
     const ev=el.type==="checkbox"||el.tagName==="SELECT"?"onchange":"oninput";
@@ -679,11 +704,19 @@ function openEdit(id){
   $("#eName").value=draft.name; $("#eVerse").value=draft.verse;
   STATS.forEach(([k])=>{ const v=draft.stats?.[k]??5; $("#s_"+k).value=v; $("#sv_"+k).textContent=v; });
   $("#eAbil").value=draft.abil||""; $("#eNotes").value=draft.notes||"";
+  draft.abilRarity=draft.abilRarity||{}; renderAbilR();
   $("#eDelete").style.display=id?"block":"none"; $("#eDelete").textContent="Delete character"; delArmed=false;
   $("#verseList").innerHTML=verses().map(v=>`<option value="${esc(v)}">`).join("");
   renderPic(); renderRatingsEditor(); renderFormsEditor();
   openSheet("editSheet"); $("#editSheet .box").scrollTop=0;
 }
+function renderAbilR(){
+  const list=($("#eAbil").value||"").split(",").map(x=>x.trim()).filter(Boolean);
+  $("#eAbilR").innerHTML=list.map(a=>`<div class="row" style="margin-top:6px"><span style="flex:1;font-size:14px;color:${rar(draft.abilRarity[a.toLowerCase()])[3]}">${esc(a)}</span>
+    <select data-ar="${esc(a.toLowerCase())}" style="flex:none;width:130px;padding:7px 9px;font-size:13px">${rarOpts(draft.abilRarity[a.toLowerCase()])}</select></div>`).join("");
+  $("#eAbilR").querySelectorAll("[data-ar]").forEach(sl=>sl.onchange=()=>{ draft.abilRarity[sl.dataset.ar]=sl.value; renderAbilR(); });
+}
+$("#eAbil").oninput=renderAbilR;
 $("#eName").oninput=()=>{ draft.name=$("#eName").value; if(!draft.img) renderPic(); };
 $("#eCancel").onclick=()=>closeSheet("editSheet");
 $("#eSave").onclick=()=>{
@@ -940,9 +973,10 @@ $("#btnDoImport").onclick=()=>{
 // ================= OC MODE =================
 // Generic training enemies so a 10-C OC has someone to beat on the way up
 function npc(id,name,tier,speed,stats,abil,forms){
-  return {id:"npc_"+id,npc:true,name,verse:"Training grounds",img:"",abil,notes:"",stats,
+  const ar={}; abil.split(",").map(x=>x.trim().toLowerCase()).forEach((a,i)=>ar[a]=["common","uncommon","rare"][Math.min(i,2)]);
+  return {id:"npc_"+id,npc:true,name,verse:"Training grounds",img:"",abil,abilRarity:ar,notes:"",stats,
     ratings:{own:{tier:T(tier),speed:S(speed),dur:T(tier)},vsb:null,db:null},
-    forms:[{id:"npc_"+id+"_0",name:"Base",mult:1,apOv:null,spOv:null,tl:false}].concat((forms||[]).map((f,i)=>({id:"npc_"+id+"_"+(i+1),name:f[0],mult:f[1],apOv:null,spOv:null,tl:!!f[2]}))),feats:[]};
+    forms:[{id:"npc_"+id+"_0",name:"Base",mult:1,apOv:null,spOv:null,tl:false}].concat((forms||[]).map((f,i)=>({id:"npc_"+id+"_"+(i+1),name:f[0],mult:f[1],apOv:null,spOv:null,tl:!!f[2],rarity:"epic"}))),feats:[]};
 }
 const st=(a,b,c,d,e,f)=>({str:a,iq:b,hax:c,stam:d,skill:e,exp:f});
 const NPCS=[
@@ -982,15 +1016,17 @@ function ocEffs(oc){
 }
 // Odds (1 in N) of learning a move. Stronger = rarer.
 //   ability: ~1 in 100,000 at tier 4 (Goku base)  ·  form: ~1 in 100,000,000 at tier 5 (Baryon Mode)
-const abilityOdds=pos=>Math.max(10,Math.round(Math.pow(10,2+pos/6)));
-const formOdds=pos=>Math.max(100,Math.round(Math.pow(10,4+pos/4)));
+// stronger enemy = rarer, then rarity multiplies it
+//   Kamehameha (Rare) from base Goku ~ 1 in 180,000 · Baryon Mode (Mythic) ~ 1 in 100,000,000
+const abilityOdds=(pos,rk)=>Math.max(2,Math.round(Math.pow(10,2+pos/6)*rar(rk)[2]));
+const formOdds=(pos,rk)=>Math.max(5,Math.round(Math.pow(10,1.5+pos/4)*rar(rk)[2]));
 function fmtOdds(n){ return "1 in "+Number(n.toPrecision(2)).toLocaleString(); }
 function learnables(oc,opp,oppForm){
   const effs=formsEff(opp,opp.npc?"own":src()), mine=formsEff(opp,"own");
   const used=effs.find(e=>e.form.id===oppForm)||effs[0];
   const known=new Set(oc.abil.map(a=>a.toLowerCase())), knownF=new Set(oc.forms.map(f=>(f.name+"|"+f.from).toLowerCase()));
   const L=[];
-  abilList(opp).forEach(a=>{ if(!known.has(a.toLowerCase())) L.push({kind:"ability",name:a,odds:abilityOdds(used.ap)}); });
+  abilList(opp).forEach(a=>{ if(!known.has(a.toLowerCase())) { const rk=abilRar(opp,a); L.push({kind:"ability",name:a,rarity:rk,odds:abilityOdds(used.ap,rk)}); } });
   const usedIdx=used.idx;
   opp.forms.forEach((f,i)=>{
     if(i===0||i>usedIdx) return;           // can only learn forms the enemy actually reached
@@ -998,7 +1034,7 @@ function learnables(oc,opp,oppForm){
     // the form's own boost compared to the form right before it (Baryon = x20 over Six Paths, not over base)
     const e=effs[i], m0=mine[i-1], mi=mine[i];
     const e1=energyOf(m0.ap), e2=energyOf(mi.ap), s1=speedOf(m0.sp), s2=speedOf(mi.sp);
-    L.push({kind:"form",name:f.name,odds:formOdds(e.ap),tl:f.tl,
+    L.push({kind:"form",name:f.name,rarity:f.rarity||"rare",odds:formOdds(e.ap,f.rarity),tl:f.tl,
       ratio:isFinite(e1)&&isFinite(e2)?e2/e1:null, spRatio:isFinite(s1)&&isFinite(s2)?s2/s1:null,
       dAp:mi.ap-m0.ap, dSp:mi.sp-m0.sp, after:i>1?opp.forms[i-1].name:null});
   });
@@ -1024,8 +1060,8 @@ function ocFightOnce(oc,opp,oppForm,ocFormId){
     learnables(oc,opp,oppForm).forEach(m=>{
       const chance=Math.min(1,(oc.luck||1)/m.odds);
       if(Math.random()<chance){
-        if(m.kind==="ability"){ oc.abil.push(m.name); if(oc.stats.hax<10) oc.stats.hax++; }
-        else oc.forms.push({name:m.name,from:opp.name,tl:m.tl,ratio:m.ratio,spRatio:m.spRatio,dAp:m.dAp,dSp:m.dSp,after:m.after});
+        if(m.kind==="ability"){ oc.abil.push(m.name); oc.abilR=oc.abilR||{}; oc.abilR[m.name.toLowerCase()]=m.rarity; if(oc.stats.hax<10) oc.stats.hax++; }
+        else oc.forms.push({name:m.name,from:opp.name,rarity:m.rarity,tl:m.tl,ratio:m.ratio,spRatio:m.spRatio,dAp:m.dAp,dSp:m.dSp,after:m.after});
         res.learned.push(m);
       }
     });
@@ -1078,8 +1114,8 @@ function renderOC(){
         <tr><td>Speed</td><td>${esc(speedName(oc.sp))}</td><td>${esc(speedName(pk.sp))}</td></tr>
         <tr><td>Durability</td><td>${esc(tierName(oc.dur))}</td><td>${esc(tierCode(pk.dur))}</td></tr></table>
       <div style="margin-top:8px">${STATS.map(([k,n])=>`<div class="stat"><span>${n}</span><div class="bar"><i style="width:${oc.stats[k]*10}%"></i></div><em>${oc.stats[k]}</em></div>`).join("")}</div>
-      ${oc.abil.length?`<div class="small" style="margin-top:8px">Learned moves</div><div class="chips">${oc.abil.map(a=>`<span class="chip">${esc(a)}</span>`).join("")}</div>`:""}
-      ${oc.forms.length?`<div class="small" style="margin-top:8px">Learned forms</div><div class="chips">${oc.forms.map(f=>`<span class="chip" style="border-color:var(--accent2)">${esc(f.name)}${f.tl?" ⏱":""} <span class="small">from ${esc(f.from)}</span></span>`).join("")}</div>`:""}
+      ${oc.abil.length?`<div class="small" style="margin-top:8px">Learned moves</div><div class="chips">${oc.abil.map(a=>rarChip(a,(oc.abilR||{})[a.toLowerCase()])).join("")}</div>`:""}
+      ${oc.forms.length?`<div class="small" style="margin-top:8px">Learned forms</div><div class="chips">${oc.forms.map(f=>rarChip(f.name,f.rarity,`${f.tl?" ⏱":""} <span class="small">from ${esc(f.from)}</span>`)).join("")}</div>`:""}
     </div>
 
     <div class="card">
@@ -1099,7 +1135,7 @@ function renderOC(){
         <div class="meter"><i style="width:${Math.max(0.5,pct)}%;background:var(--good)"></i><i style="width:${100-Math.max(0.5,pct)}%;background:var(--accent)"></i></div>
       </div>
       ${L.length?`<div class="small" style="margin-top:12px">If you win, chance to learn:</div>
-        ${L.map(m=>`<div class="row" style="justify-content:space-between;margin-top:6px;font-size:14px"><span style="flex:1">${m.kind==="form"?"✨ ":"⚡ "}${esc(m.name)}${m.kind==="form"&&m.ratio?` <span class="small">×${Number(m.ratio.toPrecision(2)).toLocaleString()}${m.after?" over "+esc(m.after):""}</span>`:""}</span><span class="small" style="flex:none">${fmtOdds(Math.max(1,Math.round(m.odds/luck)))}</span></div>`).join("")}`
+        ${L.map(m=>`<div class="row" style="justify-content:space-between;margin-top:6px;font-size:14px"><span style="flex:1">${m.kind==="form"?"✨ ":"⚡ "}<span style="color:${rar(m.rarity)[3]}">${esc(m.name)}</span> <span class="tag" style="background:var(--panel2);color:${rar(m.rarity)[3]}">${rar(m.rarity)[1]}</span>${m.kind==="form"&&m.ratio?` <span class="small">×${Number(m.ratio.toPrecision(2)).toLocaleString()}${m.after?" over "+esc(m.after):""}</span>`:""}</span><span class="small" style="flex:none">${fmtOdds(Math.max(1,Math.round(m.odds/luck)))}</span></div>`).join("")}`
         :`<div class="small" style="margin-top:12px">Nothing new to learn from this opponent.</div>`}
       <div class="row" style="margin-top:14px">
         <button class="pri" id="ocFight">⚔️ Fight</button>
@@ -1170,7 +1206,7 @@ function doFights(n){
       ${w&&Math.floor(before.ap)===Math.floor(oc.ap)&&Math.floor(before.sp)===Math.floor(oc.sp)?`<div class="small" style="margin-top:6px">You grew stronger, but not enough for a new tier yet.</div>`:""}
       ${!w?`<div class="small" style="margin-top:6px">Losing still teaches you a little. Try a weaker opponent to level up.</div>`:""}
     </div>
-    ${learned.length?`<div class="champ"><div class="small">🎉 YOU LEARNED</div>${learned.map(m=>`<div class="big">${m.kind==="form"?"✨ ":"⚡ "}${esc(m.name)}</div><div class="small">${fmtOdds(m.odds)} chance!</div>`).join("")}</div>`:""}
+    ${learned.length?`<div class="champ"><div class="small">🎉 YOU LEARNED</div>${learned.map(m=>`<div class="big">${m.kind==="form"?"✨ ":"⚡ "}${esc(m.name)}</div><div class="small" style="color:${rar(m.rarity)[3]}">${rar(m.rarity)[1].toUpperCase()} · ${fmtOdds(m.odds)} chance!</div>`).join("")}</div>`:""}
     <button class="pri" id="ocOk" style="width:100%;margin-top:14px">Continue</button>`;
   $("#ocOk").onclick=()=>{ closeSheet("ocSheet"); renderOC(); };
   openSheet("ocSheet");

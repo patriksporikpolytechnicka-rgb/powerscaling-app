@@ -108,7 +108,7 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
 
 <main>
   <section class="view on" id="v-chars">
-    <div class="row" style="margin-bottom:10px"><input id="search" placeholder="Search name, verse, ability, form…"></div>
+    <div class="row" style="margin-bottom:10px"><input id="search" placeholder="Search name, verse, ability, form…"><button id="btnPacks" style="flex:none">📦 Packs</button></div>
     <div class="row" style="margin-bottom:12px">
       <select id="fVerse"></select>
       <select id="sortBy">
@@ -130,6 +130,7 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
     <div class="row" style="margin-bottom:6px">
       <label style="margin:0;display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:14px;color:var(--text)">
         <input type="checkbox" id="allForms"> Show every form separately</label>
+      <button class="sm" id="tierShare" style="flex:none">📤 Share</button>
     </div>
     <div id="tierList"></div>
   </section>
@@ -161,6 +162,11 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
   <section class="view" id="v-hist">
     <div id="histList"></div>
     <div class="card" style="margin-top:16px">
+      <b>🤖 AI scan reader</b>
+      <div class="small" style="margin:4px 0 10px">Send a manga panel: is it a feat, a statement or hyperbole? Needs internet and an API key.</div>
+      <button class="pri" id="btnAI" style="width:100%">Open AI scan reader</button>
+    </div>
+    <div class="card" style="margin-top:10px">
       <b>Backup</b>
       <div class="small" style="margin:4px 0 10px">Copy your data to keep it safe, or paste a backup to restore it.</div>
       <div class="row">
@@ -170,7 +176,7 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
       <textarea id="backupBox" style="margin-top:10px;display:none" placeholder="Paste backup text here"></textarea>
       <button id="btnDoImport" class="pri" style="margin-top:8px;display:none;width:100%">Restore from pasted backup</button>
     </div>
-    <div class="small" style="text-align:center;margin:10px 0">Powerscaler 2.6 · tier energy values are approximate</div>
+    <div class="small" style="text-align:center;margin:10px 0">Powerscaler 3.0 · tier energy values are approximate</div>
   </section>
 </main>
 
@@ -256,6 +262,12 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
 
 <!-- RECORD -->
 <div class="sheet" id="ocSheet"><div class="box" id="ocBox"></div></div>
+
+<div class="sheet" id="battleSheet"><div class="box" id="battleBox"></div></div>
+<div class="sheet" id="chainSheet"><div class="box" id="chBox"></div></div>
+<div class="sheet" id="packSheet"><div class="box" id="packBox"></div></div>
+<div class="sheet" id="shareSheet"><div class="box" id="shareBox"></div></div>
+<div class="sheet" id="aiSheet"><div class="box" id="aiBox"></div></div>
 
 <div class="sheet" id="recSheet"><div class="box">
   <h2>Record result</h2>
@@ -471,7 +483,7 @@ function fixExampleNaruto3(d){
   if(f&&(f.apOv==null||f.apOv==="")) f.apOv=T("4-B Solar System");
 }
 let db=load(); fixExampleNaruto(db); fixExampleNaruto2(db); fixExampleNaruto3(db); applyExampleRarity(db); save();
-function save(){ try{ localStorage.setItem(KEY,JSON.stringify(db)); }catch(e){ toast("Could not save — storage full? Try smaller pictures."); } }
+function save(){ try{ if(typeof resolveChains==="function") resolveChains(); localStorage.setItem(KEY,JSON.stringify(db)); }catch(e){ toast("Could not save — storage full? Try smaller pictures."); } }
 const byId=id=>db.chars.find(c=>c.id===id);
 const src=()=>db.settings.src||"own";
 const srcName=k=>(SOURCES.find(s=>s[0]===k)||SOURCES[0])[1];
@@ -559,6 +571,7 @@ function renderChars(){
   el.innerHTML=list.length?list.map(c=>charCard(c)).join(""):`<div class="empty">${db.chars.length?"No characters match.":"No characters yet.<br>Tap <b>+</b> to add your first one."}</div>`;
   bindCards(el);
 }
+$("#btnPacks").onclick=()=>openPacks();
 $("#search").oninput=renderChars; $("#fVerse").onchange=renderChars; $("#sortBy").onchange=renderChars;
 
 // ================= TIERS =================
@@ -567,6 +580,7 @@ document.querySelectorAll("#tierMode button").forEach(b=>b.onclick=()=>{
   tierMode=b.dataset.m; document.querySelectorAll("#tierMode button").forEach(x=>x.classList.toggle("on",x===b)); renderTiers();
 });
 $("#allForms").onchange=renderTiers;
+$("#tierShare").onclick=()=>{ if(!db.chars.length){ toast("No characters yet"); return; } shareTierList(); };
 function renderTiers(){
   const k=src(), all=$("#allForms").checked;
   let entries=[];
@@ -618,6 +632,7 @@ function showDetail(id){
         <div class="small">${esc(f.src||"")}${f.formId?" · "+esc((c.forms.find(x=>x.id===f.formId)||{}).name||""):""}${f.tons?" · "+fmtTons(f.tons)+" → "+esc(tierCode(posOfEnergy(f.tons))):""}</div></div>`).join("")
         :`<div class="small" style="margin-top:8px">No feats yet. Add one and the calculator will tier it.</div>`}
     </div>
+    ${chainsCardHTML(c)}
     <div class="card">${STATS.map(([sk,n])=>`<div class="stat"><span>${n}</span><div class="bar"><i style="width:${(c.stats?.[sk]||0)*10}%"></i></div><em>${c.stats?.[sk]||0}</em></div>`).join("")}</div>
     ${abilList(c).length?`<div class="card"><div class="small">Abilities</div><div class="chips">${abilList(c).map(a=>rarChip(a,abilRar(c,a))).join("")}</div></div>`:""}
     ${c.notes?`<div class="card"><div class="small">Notes</div><div style="white-space:pre-wrap;margin-top:4px">${esc(c.notes)}</div></div>`:""}
@@ -625,6 +640,9 @@ function showDetail(id){
   $("#dEdit").onclick=()=>{ closeSheet("detailSheet"); openEdit(id); };
   $("#dVs").onclick=()=>{ closeSheet("detailSheet"); vs.a=id; vs.af=null; if(vs.b===id) vs.b=null; vsMode="1v1"; go("vs"); };
   $("#dAddFeat").onclick=()=>openFeat(id);
+  $("#dAddChain").onclick=()=>openChain(id);
+  $("#detailBox").querySelectorAll("[data-delchain]").forEach(b=>b.onclick=()=>{
+    c.chains=(c.chains||[]).filter(l=>l.id!==b.dataset.delchain); save(); showDetail(id); render(); });
   $("#detailBox").querySelectorAll("[data-delfeat]").forEach(b=>b.onclick=()=>{
     c.feats=c.feats.filter(f=>f.id!==b.dataset.delfeat); save(); showDetail(id);
   });
@@ -854,7 +872,8 @@ function renderVs(){
       <div class="meter"><i style="width:${pa}%;background:var(--blue)"></i><i style="width:${pb}%;background:var(--accent)"></i></div>
     </div>
     ${past.length?`<div class="small" style="margin-top:10px;text-align:center">Your past rulings: ${esc(a.name)} ${past.filter(x=>x.winner===a.id).length} – ${past.filter(x=>x.winner===b.id).length} ${esc(b.name)}</div>`:""}
-    <button class="pri" id="vsRecord" style="width:100%;margin-top:12px">Record your verdict</button>`;
+    <div class="row" style="margin-top:12px"><button class="pri" id="vsRecord">Record your verdict</button><button id="vsShare" style="flex:none">📤</button></div>`;
+  $("#vsShare").onclick=()=>shareVersus(a,ea,b,eb,pa,fav?fav.name+" — "+word:"Too close to call",ruleTxt);
   $("#vsRecord").onclick=()=>openRecord(a,ea,b,eb,pa);
 }
 let rec=null;
@@ -933,7 +952,8 @@ function showTour(){
   $("#tOut").innerHTML=rounds.map((r,i)=>`<div class="round"><h4>${rname(i)}</h4>${r.map(m=>m.b?`
     <div class="match"><span class="${m.w===m.a?"win":"lose"}">${nm(m.a)}</span><span class="small">${m.p}% – ${100-m.p}%</span><span class="${m.w===m.b?"win":"lose"}">${nm(m.b)}</span></div>`
     :`<div class="match"><span class="win">${nm(m.a)}</span><span class="small">bye</span><span></span></div>`).join("")}</div>`).join("")+
-    `<div class="champ"><div class="small">🏆 Champion</div><div class="big">${nm(champ)}</div></div>`;
+    `<div class="champ"><div class="small">🏆 Champion</div><div class="big">${nm(champ)}</div></div><button id="tShare" style="width:100%;margin-top:10px">📤 Share result</button>`;
+  $("#tShare").onclick=()=>shareTournament(rounds);
 }
 
 // ================= HISTORY =================
@@ -954,6 +974,7 @@ function renderHist(){
 }
 
 // ================= BACKUP =================
+$("#btnAI").onclick=()=>openAI();
 $("#btnExport").onclick=()=>{
   const txt=JSON.stringify(db), box=$("#backupBox");
   box.style.display="block"; box.value=txt; box.select();
@@ -970,8 +991,8 @@ $("#btnDoImport").onclick=()=>{
   }catch(e){ toast("That doesn't look like a valid backup"); }
 };
 
-// ================= OC MODE =================
-// Generic training enemies so a 10-C OC has someone to beat on the way up
+// ================= OC MODE (v3) =================
+// ---- training enemies ----
 function npc(id,name,tier,speed,stats,abil,forms){
   const ar={}; abil.split(",").map(x=>x.trim().toLowerCase()).forEach((a,i)=>ar[a]=["common","uncommon","rare"][Math.min(i,2)]);
   return {id:"npc_"+id,npc:true,name,verse:"Training grounds",img:"",abil,abilRarity:ar,notes:"",stats,
@@ -993,189 +1014,323 @@ const NPCS=[
   npc(11,"Ancient Dragon","7-A Mountain","Hypersonic",st(9,7,6,9,6,9),"Dragon Breath, Flight, Scale Armor",[["Elder Dragon Awakening",50]]),
   npc(12,"Sea Titan","6-C Island","Hypersonic",st(10,4,5,10,5,9),"Tidal Wave, Whirlpool",[["Abyss Form",20,true]])
 ];
-const npcById=id=>NPCS.find(n=>n.id===id);
-const anyChar=id=>byId(id)||npcById(id);
 
+// ---- OC storage (several OCs) ----
 function newOC(name){
-  return {name:name||"My OC",img:"",ap:0.5,sp:0.5,dur:0.5,stats:st(1,1,1,1,1,1),abil:[],forms:[],
-    wins:0,losses:0,log:[],luck:1,created:Date.now()};
+  return {id:uid(),name:name||"My OC",img:"",ap:0.5,sp:0.5,dur:0.5,stats:st(1,1,1,1,1,1),abil:[],abilR:{},forms:[],
+    wins:0,losses:0,log:[],luck:1,created:Date.now(),ladder:0,injury:0,fuseTokens:0,trains:0,ach:{}};
 }
-// OC's effective stats in every form it knows
+function initOCs(){
+  if(db.oc){ db.ocs=[Object.assign(newOC(),db.oc,{id:db.oc.id||uid()})]; db.ocActive=db.ocs[0].id; delete db.oc; }
+  db.ocs=db.ocs||[];
+  db.ocs.forEach(o=>{ const d=newOC(); for(const k in d) if(o[k]===undefined) o[k]=d[k]; });
+  if(db.ocs.length&&!db.ocs.find(o=>o.id===db.ocActive)) db.ocActive=db.ocs[0].id;
+}
+const curOC=()=>db.ocs.find(o=>o.id===db.ocActive)||null;
+
+// ---- OC math ----
 function ocEffs(oc){
   const base={form:{id:"base",name:"Base",tl:false},ap:oc.ap,sp:oc.sp,dur:oc.dur};
   const out=[base];
   oc.forms.forEach((f,i)=>{
-    // stack on the previous form of the same chain if the OC knows it (Baryon on top of Six Paths), else on base
-    const par = (f.after && out.find(e=>e.form.name===f.after && e.form.from===f.from)) || base;
-    out.push({form:{id:"f"+i,name:f.name,tl:f.tl,from:f.from},
-      ap: f.ratio ? boostAP(par.ap,f.ratio) : clampT(par.ap+(f.dAp||0)),
-      sp: f.spRatio ? boostSP(par.sp,f.spRatio) : clampS(par.sp+(f.dSp||0)),
-      dur: f.ratio ? boostAP(par.dur,f.ratio) : clampT(par.dur+(f.dAp||0))});
+    const par=(f.after&&out.find(e=>e.form.name===f.after&&e.form.from===f.from))||base;
+    out.push({form:{id:"f"+i,name:f.name,tl:f.tl,from:f.from,rarity:f.rarity},
+      ap:f.ratio?boostAP(par.ap,f.ratio):clampT(par.ap+(f.dAp||0)),
+      sp:f.spRatio?boostSP(par.sp,f.spRatio):clampS(par.sp+(f.dSp||0)),
+      dur:f.ratio?boostAP(par.dur,f.ratio):clampT(par.dur+(f.dAp||0))});
   });
   return out;
 }
-// Odds (1 in N) of learning a move. Stronger = rarer.
-//   ability: ~1 in 100,000 at tier 4 (Goku base)  ·  form: ~1 in 100,000,000 at tier 5 (Baryon Mode)
-// stronger enemy = rarer, then rarity multiplies it
-//   Kamehameha (Rare) from base Goku ~ 1 in 180,000 · Baryon Mode (Mythic) ~ 1 in 100,000,000
+const injured=(oc,e)=>oc.injury>0?{...e,ap:Math.max(0,e.ap-1),sp:Math.max(0,e.sp-0.5),dur:Math.max(0,e.dur-1)}:e;
+
+// ---- opponents: training enemies, your characters, your other OCs ----
+function getOpp(id){
+  const n=NPCS.find(x=>x.id===id)||byId(id);
+  if(n){
+    const mine=formsEff(n,"own");
+    return {id:n.id,name:n.name,img:n.img,stats:n.stats,isOC:false,abil:abilList(n),rarOf:a=>abilRar(n,a),
+      effs:formsEff(n,n.npc?"own":src()),
+      forms:n.forms.map(f=>({id:f.id,name:f.name,rarity:f.rarity||"rare",tl:f.tl})),
+      learnForm:i=>{ const m0=mine[i-1],mi=mine[i];
+        const e1=energyOf(m0.ap),e2=energyOf(mi.ap),s1=speedOf(m0.sp),s2=speedOf(mi.sp);
+        return {from:n.name,ratio:isFinite(e1)&&isFinite(e2)?e2/e1:null,spRatio:isFinite(s1)&&isFinite(s2)?s2/s1:null,
+          dAp:mi.ap-m0.ap,dSp:mi.sp-m0.sp,after:i>1?n.forms[i-1].name:null}; }};
+  }
+  const o=db.ocs.find(x=>x.id===id);
+  if(o){
+    const effs=ocEffs(o);
+    return {id:o.id,name:o.name,img:o.img,stats:o.stats,isOC:true,abil:o.abil.slice(),rarOf:a=>(o.abilR||{})[a.toLowerCase()]||"rare",
+      effs,forms:effs.map((e,i)=>({id:e.form.id,name:e.form.name,rarity:i?o.forms[i-1].rarity||"rare":"rare",tl:e.form.tl})),
+      learnForm:i=>{ const f=o.forms[i-1]; return {from:f.from,ratio:f.ratio,spRatio:f.spRatio,dAp:f.dAp,dSp:f.dSp,after:f.after}; }};
+  }
+  return null;
+}
+const effFor=(opp,fid)=>opp.effs.find(e=>e.form.id===fid)||opp.effs[0];
+
+// ---- learning odds ----
 const abilityOdds=(pos,rk)=>Math.max(2,Math.round(Math.pow(10,2+pos/6)*rar(rk)[2]));
 const formOdds=(pos,rk)=>Math.max(5,Math.round(Math.pow(10,1.5+pos/4)*rar(rk)[2]));
 function fmtOdds(n){ return "1 in "+Number(n.toPrecision(2)).toLocaleString(); }
-function learnables(oc,opp,oppForm){
-  const effs=formsEff(opp,opp.npc?"own":src()), mine=formsEff(opp,"own");
-  const used=effs.find(e=>e.form.id===oppForm)||effs[0];
+function learnables(oc,opp,fid){
+  const used=effFor(opp,fid), usedIdx=opp.effs.indexOf(used);
   const known=new Set(oc.abil.map(a=>a.toLowerCase())), knownF=new Set(oc.forms.map(f=>(f.name+"|"+f.from).toLowerCase()));
   const L=[];
-  abilList(opp).forEach(a=>{ if(!known.has(a.toLowerCase())) { const rk=abilRar(opp,a); L.push({kind:"ability",name:a,rarity:rk,odds:abilityOdds(used.ap,rk)}); } });
-  const usedIdx=used.idx;
+  opp.abil.forEach(a=>{ if(!known.has(a.toLowerCase())){ const rk=opp.rarOf(a); L.push({kind:"ability",name:a,rarity:rk,odds:abilityOdds(used.ap,rk)}); } });
   opp.forms.forEach((f,i)=>{
-    if(i===0||i>usedIdx) return;           // can only learn forms the enemy actually reached
-    if(knownF.has((f.name+"|"+opp.name).toLowerCase())) return;
-    // the form's own boost compared to the form right before it (Baryon = x20 over Six Paths, not over base)
-    const e=effs[i], m0=mine[i-1], mi=mine[i];
-    const e1=energyOf(m0.ap), e2=energyOf(mi.ap), s1=speedOf(m0.sp), s2=speedOf(mi.sp);
-    L.push({kind:"form",name:f.name,rarity:f.rarity||"rare",odds:formOdds(e.ap,f.rarity),tl:f.tl,
-      ratio:isFinite(e1)&&isFinite(e2)?e2/e1:null, spRatio:isFinite(s1)&&isFinite(s2)?s2/s1:null,
-      dAp:mi.ap-m0.ap, dSp:mi.sp-m0.sp, after:i>1?opp.forms[i-1].name:null});
+    if(i===0||i>usedIdx) return;
+    const lf=opp.learnForm(i);
+    if(knownF.has((f.name+"|"+lf.from).toLowerCase())) return;
+    L.push({kind:"form",name:f.name,rarity:f.rarity,odds:formOdds(opp.effs[i].ap,f.rarity),tl:f.tl,...lf});
   });
   return L;
 }
-let ocSel={opp:null,form:null,ocForm:null};
-function ocFightOnce(oc,opp,oppForm,ocFormId){
-  const oe=ocEffs(oc), ocE=oe.find(e=>e.form.id===ocFormId)||oe.reduce((a,b)=>b.ap>a.ap?b:a);
-  const effs=formsEff(opp,opp.npc?"own":src()), oppE=effs.find(e=>e.form.id===oppForm)||effs[0];
-  const ocChar={stats:oc.stats};
-  const p=predict(ocChar,ocE,opp,oppE,{tl:true});
-  const won=Math.random()<p;
-  const before={ap:oc.ap,sp:oc.sp,dur:oc.dur};
-  const res={won,p,oppName:opp.name+(opp.forms.length>1?" ("+oppE.form.name+")":""),learned:[],statUp:null};
+
+// ---- achievements ----
+const ACH=[
+  ["first","First Blood","Win your first fight"],["w10","Fighter","Win 10 fights"],["w100","Veteran","Win 100 fights"],
+  ["upset","Giant Slayer","Beat someone 3+ tiers above you"],["learn","Copycat","Learn your first move"],
+  ["epic","Epic Find","Learn an Epic or rarer move"],["legend","Living Legend","Learn a Legendary or rarer move"],
+  ["mythic","Mythic Luck","Learn a Mythic move"],["form","Transformation!","Learn a form"],
+  ["t7a","Mountain Mover","Reach 7-A at base"],["t5b","Planet Buster","Reach 5-B at base"],["t4c","Star Breaker","Reach 4-C at base"],
+  ["t3a","Universal","Reach 3-A at base"],["boss","Boss Slayer","Beat an arena boss"],["arena","Arena Champion","Finish the whole arena ladder"],
+  ["fuse","Mad Scientist","Fuse two moves"],["perfect","Untouchable","Win a turn-based battle without taking damage"],
+  ["rival","Rivalry","Beat one of your other OCs"],["train","Hard Worker","Train 25 times"],["injury","Walk It Off","Win a fight while injured"]
+];
+function award(oc,key){
+  if(oc.ach[key]) return;
+  oc.ach[key]=Date.now();
+  const a=ACH.find(x=>x[0]===key); if(a) setTimeout(()=>toast("🏅 Achievement: "+a[1]),350);
+}
+function checkTierAch(oc){
+  if(oc.ap>=T("7-A Mountain")) award(oc,"t7a"); if(oc.ap>=T("5-B Planet")) award(oc,"t5b");
+  if(oc.ap>=T("4-C Star")) award(oc,"t4c"); if(oc.ap>=T("3-A Universe")) award(oc,"t3a");
+}
+
+// ---- fight outcome (shared by quick fights, turn-based battles and the arena) ----
+function resolveFight(oc,opp,fid,ocFid,won,opts){
+  opts=opts||{};
+  const oe=ocEffs(oc), ocE=oe.find(e=>e.form.id===ocFid)||oe[0], oppE=effFor(opp,fid);
+  const wasInjured=oc.injury>0;
+  const res={won,opp:opp.name+(opp.forms.length>1?" ("+oppE.form.name+")":""),learned:[],statUps:{},before:{ap:oc.ap,sp:oc.sp,dur:oc.dur},bonus:opts.bonusText||""};
+  const up=k=>{ if(oc.stats[k]<10){ oc.stats[k]++; res.statUps[k]=(res.statUps[k]||0)+1; } };
   if(won){
-    oc.wins++;
-    // grow toward (and slightly past) the enemy you beat; beating weaker enemies gives nothing
-    const gain=(mineV,theirs,clamp)=>{ const g=0.2+Math.max(0,theirs-mineV)*0.35; return clamp(Math.max(mineV,Math.min(mineV+g,theirs+0.3))); };
+    oc.wins++; oc.fuseTokens++;
+    const gain=(m,t,cl)=>cl(Math.max(m,Math.min(m+0.2+Math.max(0,t-m)*0.35,t+0.3)));
     oc.ap=gain(oc.ap,oppE.ap,clampT); oc.sp=gain(oc.sp,oppE.sp,clampS); oc.dur=gain(oc.dur,oppE.dur,clampT);
-    // the stat where the enemy was best grows
     const keys=STATS.map(s=>s[0]).filter(k=>oc.stats[k]<10);
-    if(keys.length){ keys.sort((x,y)=>(opp.stats[y]-oc.stats[y])-(opp.stats[x]-oc.stats[x])); const k=keys[0]; oc.stats[k]++; res.statUp=k; }
-    learnables(oc,opp,oppForm).forEach(m=>{
-      const chance=Math.min(1,(oc.luck||1)/m.odds);
-      if(Math.random()<chance){
-        if(m.kind==="ability"){ oc.abil.push(m.name); oc.abilR=oc.abilR||{}; oc.abilR[m.name.toLowerCase()]=m.rarity; if(oc.stats.hax<10) oc.stats.hax++; }
-        else oc.forms.push({name:m.name,from:opp.name,rarity:m.rarity,tl:m.tl,ratio:m.ratio,spRatio:m.spRatio,dAp:m.dAp,dSp:m.dSp,after:m.after});
+    if(keys.length){ keys.sort((x,y)=>(opp.stats[y]-oc.stats[y])-(opp.stats[x]-oc.stats[x])); up(keys[0]); }
+    for(let i=0;i<(opts.extraStats||0);i++){ const k=STATS[Math.floor(Math.random()*STATS.length)][0]; up(k); }
+    const luck=(oc.luck||1)*(opts.luckBoost||1);
+    learnables(oc,opp,fid).forEach(m=>{
+      if(Math.random()<Math.min(1,luck/m.odds)){
+        if(m.kind==="ability"){ oc.abil.push(m.name); oc.abilR[m.name.toLowerCase()]=m.rarity; up("hax"); }
+        else oc.forms.push({name:m.name,from:m.from,rarity:m.rarity,tl:m.tl,ratio:m.ratio,spRatio:m.spRatio,dAp:m.dAp,dSp:m.dSp,after:m.after});
         res.learned.push(m);
       }
     });
+    award(oc,"first"); if(oc.wins>=10) award(oc,"w10"); if(oc.wins>=100) award(oc,"w100");
+    if(oppE.ap-ocE.ap>=3) award(oc,"upset");
+    if(opp.isOC) award(oc,"rival");
+    if(wasInjured) award(oc,"injury");
+    res.learned.forEach(m=>{ award(oc,"learn"); const ri=RARITY.findIndex(r=>r[0]===m.rarity);
+      if(ri>=3) award(oc,"epic"); if(ri>=4) award(oc,"legend"); if(ri>=5) award(oc,"mythic"); if(m.kind==="form") award(oc,"form"); });
+    checkTierAch(oc);
   } else {
     oc.losses++;
     const lg=(m,t,d)=>Math.max(m,Math.min(m+d,t));
     oc.ap=lg(oc.ap,oppE.ap,0.03); oc.sp=lg(oc.sp,oppE.sp,0.03); oc.dur=lg(oc.dur,oppE.dur,0.05);
-    if(Math.random()<0.15&&oc.stats.exp<10){ oc.stats.exp++; res.statUp="exp"; }
+    if(Math.random()<0.15) up("exp");
   }
-  res.before=before;
-  oc.log.unshift({t:Date.now(),txt:(won?"🏆 Beat ":"💀 Lost to ")+res.oppName+(res.learned.length?" · learned "+res.learned.map(m=>m.name).join(", "):"")});
+  if(oc.injury>0) oc.injury--;
+  oc.log.unshift({t:Date.now(),txt:(won?"🏆 Beat ":"💀 Lost to ")+res.opp+(opts.tag?" · "+opts.tag:"")+(res.learned.length?" · learned "+res.learned.map(m=>m.name).join(", "):"")});
   oc.log=oc.log.slice(0,40);
   return res;
 }
-function renderOC(){
-  const el=$("#v-oc");
-  const oc=db.oc;
-  if(!oc){
-    el.innerHTML=`<div class="card" style="text-align:center;padding:24px 16px">
-      <div style="font-size:44px">🧬</div><h2 style="margin:8px 0">Create your OC</h2>
-      <div class="small" style="margin-bottom:14px">Your OC starts as the weakest being alive: 10-C, slower than a human, every stat at 1. Win fights to grow stronger, and every win gives a tiny chance to learn your enemy's attacks and transformations.</div>
-      <input id="ocName" placeholder="OC name" style="margin-bottom:10px">
-      <button class="pri" id="ocCreate" style="width:100%">Create OC</button></div>`;
-    $("#ocCreate").onclick=()=>{ db.oc=newOC($("#ocName").value.trim()); save(); renderOC(); };
-    return;
-  }
-  const effs=ocEffs(oc), pk=effs.reduce((a,b)=>b.ap>a.ap?b:a);
-  // opponents
-  const roster=db.chars.slice().sort((a,b)=>peak(a,src()).ap-peak(b,src()).ap);
-  if(ocSel.opp&&!anyChar(ocSel.opp)) ocSel.opp=null;
-  if(!ocSel.opp){ const next=NPCS.find(n=>formsEff(n,"own")[0].ap>=oc.ap-0.6)||NPCS[NPCS.length-1]; ocSel.opp=next.id; ocSel.form=null; }
-  const opp=anyChar(ocSel.opp);
-  const oppEffs=formsEff(opp,opp.npc?"own":src());
-  if(!ocSel.form||!opp.forms.find(f=>f.id===ocSel.form)) ocSel.form=opp.forms[0].id;
-  if(!effs.find(e=>e.form.id===ocSel.ocForm)) ocSel.ocForm=pk.form.id;
-  const oppE=oppEffs.find(e=>e.form.id===ocSel.form);
-  const ocE=effs.find(e=>e.form.id===ocSel.ocForm);
-  const p=predict({stats:oc.stats},ocE,opp,oppE,{tl:true});
-  const pct=p*100, pctTxt=pct>=1?pct.toFixed(0)+"%":pct>=0.01?pct.toFixed(2)+"%":"< 0.01%";
-  const L=learnables(oc,opp,ocSel.form);
-  const luck=oc.luck||1;
-  el.innerHTML=`
-    <div class="card"><div class="char">
-      ${oc.img?`<div class="avatar" style="width:60px;height:60px;background-image:url('${oc.img}')"></div>`:`<div class="avatar" style="width:60px;height:60px;font-size:22px;background:${colorFor(oc.name)}">${esc(initials(oc.name))}</div>`}
-      <div class="info"><h2 style="margin:0">${esc(oc.name)}</h2><div class="verse">${oc.wins}W / ${oc.losses}L · ${oc.abil.length} moves · ${oc.forms.length} forms</div></div>
-      <button class="sm" id="ocPicBtn" style="flex:none">📷</button><input type="file" id="ocPicFile" accept="image/*" style="display:none"></div>
-      <table class="ft" style="margin-top:10px">
-        <tr><th>Stat</th><th>Base</th><th>Peak${oc.forms.length?" ("+esc(pk.form.name)+")":""}</th></tr>
-        <tr><td>Attack</td><td style="color:${tierColor(oc.ap)}">${esc(tierName(oc.ap))}</td><td style="color:${tierColor(pk.ap)}">${esc(tierCode(pk.ap))}</td></tr>
-        <tr><td>Speed</td><td>${esc(speedName(oc.sp))}</td><td>${esc(speedName(pk.sp))}</td></tr>
-        <tr><td>Durability</td><td>${esc(tierName(oc.dur))}</td><td>${esc(tierCode(pk.dur))}</td></tr></table>
-      <div style="margin-top:8px">${STATS.map(([k,n])=>`<div class="stat"><span>${n}</span><div class="bar"><i style="width:${oc.stats[k]*10}%"></i></div><em>${oc.stats[k]}</em></div>`).join("")}</div>
-      ${oc.abil.length?`<div class="small" style="margin-top:8px">Learned moves</div><div class="chips">${oc.abil.map(a=>rarChip(a,(oc.abilR||{})[a.toLowerCase()])).join("")}</div>`:""}
-      ${oc.forms.length?`<div class="small" style="margin-top:8px">Learned forms</div><div class="chips">${oc.forms.map(f=>rarChip(f.name,f.rarity,`${f.tl?" ⏱":""} <span class="small">from ${esc(f.from)}</span>`)).join("")}</div>`:""}
-    </div>
-
-    <div class="card">
-      <b>Choose your opponent</b>
-      <label>Opponent</label>
-      <select id="ocOpp">
-        <optgroup label="Training grounds">${NPCS.map(n=>`<option value="${n.id}" ${n.id===ocSel.opp?"selected":""}>${esc(n.name)} — ${esc(tierCode(formsEff(n,"own")[0].ap))}</option>`).join("")}</optgroup>
-        ${roster.length?`<optgroup label="Your characters">${roster.map(c=>`<option value="${c.id}" ${c.id===ocSel.opp?"selected":""}>${esc(c.name)} — ${esc(tierCode(formsEff(c,src())[0].ap))}</option>`).join("")}</optgroup>`:""}
-      </select>
-      <div class="row">
-        <div><label>Their form</label><select id="ocOppForm">${opp.forms.map((f,i)=>`<option value="${f.id}" ${f.id===ocSel.form?"selected":""}>${esc(f.name)} (${esc(tierCode(oppEffs[i].ap))})</option>`).join("")}</select></div>
-        <div><label>Your form</label><select id="ocMyForm">${effs.map(e=>`<option value="${e.form.id}" ${e.form.id===ocSel.ocForm?"selected":""}>${esc(e.form.name)}</option>`).join("")}</select></div>
-      </div>
-      <div class="verdict" style="margin-top:12px">
-        <div class="small">${esc(oc.name)} (${esc(tierCode(ocE.ap))}) vs ${esc(opp.name)} (${esc(tierCode(oppE.ap))})</div>
-        <div class="big">Win chance: ${pctTxt}</div>
-        <div class="meter"><i style="width:${Math.max(0.5,pct)}%;background:var(--good)"></i><i style="width:${100-Math.max(0.5,pct)}%;background:var(--accent)"></i></div>
-      </div>
-      ${L.length?`<div class="small" style="margin-top:12px">If you win, chance to learn:</div>
-        ${L.map(m=>`<div class="row" style="justify-content:space-between;margin-top:6px;font-size:14px"><span style="flex:1">${m.kind==="form"?"✨ ":"⚡ "}<span style="color:${rar(m.rarity)[3]}">${esc(m.name)}</span> <span class="tag" style="background:var(--panel2);color:${rar(m.rarity)[3]}">${rar(m.rarity)[1]}</span>${m.kind==="form"&&m.ratio?` <span class="small">×${Number(m.ratio.toPrecision(2)).toLocaleString()}${m.after?" over "+esc(m.after):""}</span>`:""}</span><span class="small" style="flex:none">${fmtOdds(Math.max(1,Math.round(m.odds/luck)))}</span></div>`).join("")}`
-        :`<div class="small" style="margin-top:12px">Nothing new to learn from this opponent.</div>`}
-      <div class="row" style="margin-top:14px">
-        <button class="pri" id="ocFight">⚔️ Fight</button>
-        <button id="ocFight10">Fight ×10</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <b>Luck</b>
-      <div class="small" style="margin:4px 0 8px">Multiplies your chance to learn moves. ×1 uses the real odds.</div>
-      <div class="seg" id="ocLuck" style="margin:0">${[1,10,100,1000].map(v=>`<button data-l="${v}" class="${luck===v?"on":""}">×${v}</button>`).join("")}</div>
-    </div>
-
-    ${oc.log.length?`<div class="card"><b>Fight log</b>${oc.log.slice(0,15).map(l=>`<div class="small" style="margin-top:6px;color:var(--text)">${esc(l.txt)}</div>`).join("")}</div>`:""}
-
-    <div class="row" style="margin-bottom:10px">
-      <button id="ocToRoster">Add OC to characters</button>
-      <button id="ocReset" class="danger">Start over</button>
-    </div>`;
-  $("#ocOpp").onchange=e=>{ ocSel.opp=e.target.value; ocSel.form=null; renderOC(); };
-  $("#ocOppForm").onchange=e=>{ ocSel.form=e.target.value; renderOC(); };
-  $("#ocMyForm").onchange=e=>{ ocSel.ocForm=e.target.value; renderOC(); };
-  $("#ocFight").onclick=()=>doFights(1);
-  $("#ocFight10").onclick=()=>doFights(10);
-  el.querySelectorAll("#ocLuck button").forEach(b=>b.onclick=()=>{ oc.luck=+b.dataset.l; save(); renderOC(); });
-  $("#ocPicBtn").onclick=()=>$("#ocPicFile").click();
-  $("#ocPicFile").onchange=e=>{ const f=e.target.files[0]; if(!f) return; readPic(f,url=>{ oc.img=url; save(); renderOC(); }); e.target.value=""; };
-  let armed=false;
-  $("#ocReset").onclick=()=>{ if(!armed){ armed=true; $("#ocReset").textContent="Tap again to delete OC"; setTimeout(()=>{ armed=false; const b=$("#ocReset"); if(b) b.textContent="Start over"; },3000); return; }
-    db.oc=null; ocSel={opp:null,form:null,ocForm:null}; save(); renderOC(); };
-  $("#ocToRoster").onclick=()=>{
-    const fl=v=>Math.max(0,Math.floor(v));
-    let c=db.chars.find(x=>x.ocLink);
-    const forms=[{id:uid(),name:"Base",mult:1,apOv:null,spOv:null,tl:false}].concat(effs.slice(1).map(e=>({id:uid(),name:e.form.name,mult:1,apOv:fl(e.ap),spOv:fl(e.sp),tl:e.form.tl})));
-    const data={name:oc.name,verse:"Original character",img:oc.img,abil:oc.abil.join(", "),notes:`OC record: ${oc.wins}W / ${oc.losses}L`,
-      stats:{...oc.stats},ratings:{own:{tier:fl(oc.ap),speed:fl(oc.sp),dur:fl(oc.dur)},vsb:null,db:null},forms,ocLink:true};
-    if(c) Object.assign(c,data); else db.chars.push(newChar(data));
-    save(); toast(c?"OC updated in characters":"OC added to characters");
-  };
+function quickWinChance(oc,ocFid,opp,fid){
+  const oe=ocEffs(oc), ocE=injured(oc,oe.find(e=>e.form.id===ocFid)||oe[0]);
+  return predict({stats:oc.stats},ocE,opp,effFor(opp,fid),{tl:true});
 }
+
+// ---- arena ladder ----
+function arenaStages(){
+  const pool=[];
+  NPCS.forEach(n=>formsEff(n,"own").forEach(e=>pool.push({id:n.id,fid:e.form.id,name:n.name+(n.forms.length>1?" ("+e.form.name+")":""),ap:e.ap+e.sp*0.01})));
+  db.chars.filter(c=>!c.ocLink).forEach(c=>formsEff(c,src()).forEach(e=>pool.push({id:c.id,fid:e.form.id,name:c.name+(c.forms.length>1?" ("+e.form.name+")":""),ap:e.ap+e.sp*0.01})));
+  pool.sort((a,b)=>a.ap-b.ap);
+  const N=Math.min(40,pool.length), out=[];
+  for(let i=0;i<N;i++){ const j=Math.round(i*(pool.length-1)/Math.max(1,N-1)); out.push({...pool[j],boss:(i+1)%5===0||i===N-1}); }
+  return out;
+}
+
+// ---- training ----
+const TRAIN=[["ap","💥 Power","Attack potency"],["sp","⚡ Speed","Speed tier"],["dur","🛡️ Toughness","Durability"],
+  ["str","Strength"],["iq","Intelligence"],["stam","Stamina"],["skill","Combat skill"],["exp","Experience"]];
+function bestBeaten(oc){ return Math.max(oc.bestAp||0.5,0.5); }
+function doTrain(oc,key){
+  oc.trains++; if(oc.trains>=25) award(oc,"train");
+  let msg;
+  if(Math.random()<0.12){ oc.injury=3; msg="🤕 You got injured while training! You're weaker for your next 3 fights."; }
+  else if(key==="ap"||key==="sp"||key==="dur"){
+    const cap = key==="sp" ? Math.max(oc.bestSp||0.5,oc.sp) + 0.5 : bestBeaten(oc)+0.5;
+    if(oc[key]>=cap){ msg="You've hit your limit. Beat stronger enemies to train higher."; }
+    else { const cl=key==="sp"?clampS:clampT; const before=oc[key]; oc[key]=cl(Math.min(cap,oc[key]+0.12));
+      const nm=key==="sp"?speedName:tierName;
+      msg=Math.floor(before)!==Math.floor(oc[key])?`New tier! ${nm(before)} → ${nm(oc[key])}`:"You feel a bit stronger.";
+      checkTierAch(oc); }
+  } else {
+    const v=oc.stats[key];
+    if(v>=10) msg="Already maxed out!";
+    else if(Math.random()<Math.max(0.1,0.65-v*0.06)){ oc.stats[key]++; msg=`Success! ${Object.fromEntries(STATS)[key]} ${v} → ${v+1}`; }
+    else msg="Training didn't pay off this time.";
+  }
+  oc.log.unshift({t:Date.now(),txt:"🏋️ Trained "+(TRAIN.find(t=>t[0]===key)||[0,key])[1]+": "+msg}); oc.log=oc.log.slice(0,40);
+  return msg;
+}
+
+// ---- move fusion ----
+const FUSE_CHANCE={uncommon:0.8,rare:0.65,epic:0.5,legendary:0.35,mythic:0.2};
+function fuseResultRarity(oc,a,b){
+  const ri=k=>RARITY.findIndex(r=>r[0]===((oc.abilR||{})[k.toLowerCase()]||"rare"));
+  return RARITY[Math.min(5,Math.max(ri(a),ri(b))+1)][0];
+}
+
+// ================= TURN-BASED BATTLE =================
+const MOVE_POWER={common:1.3,uncommon:1.6,rare:2,epic:2.6,legendary:3.4,mythic:4.5};
+const MOVE_COST={common:10,uncommon:15,rare:20,epic:30,legendary:40,mythic:50};
+let BT=null;
+function fighter(name,stats,eff,baseEff,abil,rarOf,img){
+  const maxSt=80+stats.stam*4;
+  return {name,stats,eff,baseEff,abil,rarOf,img,hp:100,st:maxSt,maxSt,guard:false,formTurns:null};
+}
+function startBattle(oppId,fid,ocFid,ctx){
+  const oc=curOC(), opp=getOpp(oppId), oe=ocEffs(oc);
+  const myE=injured(oc,oe.find(e=>e.form.id===ocFid)||oe[0]), myBase=injured(oc,oe[0]);
+  const enE=effFor(opp,fid);
+  BT={oppId,fid,ocFid,ctx:ctx||{},opp,round:0,over:false,tookDmg:false,log:[],
+    me:fighter(oc.name,oc.stats,myE,myBase,oc.abil,a=>(oc.abilR||{})[a.toLowerCase()]||"rare",oc.img),
+    en:fighter(opp.name,opp.stats,enE,opp.effs[0],opp.abil,opp.rarOf,opp.img),
+    myForms:oe, picking:false};
+  if(myE.form.tl) BT.me.formTurns=4;
+  if(enE.form.tl) BT.en.formTurns=6;
+  BT.log.push(`⚔️ ${oc.name} vs ${BT.en.name}!`);
+  renderBattle(); openSheet("battleSheet");
+}
+function attack(att,def,move){
+  const rk=move?att.rarOf(move):null;
+  const power=move?MOVE_POWER[rk]:1;
+  const name=move||"Punch";
+  const unblockable = rk==="legendary"||rk==="mythic";
+  const dodge=Math.max(0.03,Math.min(0.8,0.08+(def.eff.sp-att.eff.sp)*0.12+(def.stats.skill-att.stats.skill)*0.01));
+  if(!unblockable&&Math.random()<dodge) return `${att.name} used ${name} — ${def.name} dodged!`;
+  const gap=att.eff.ap-def.eff.dur;
+  let dmg=10*power*(0.7+att.stats.str*0.06)*Math.pow(10,Math.max(-2.5,Math.min(2.5,gap*0.45)))*(0.85+Math.random()*0.3);
+  let crit=Math.random()<0.05+att.stats.skill*0.015; if(crit) dmg*=1.6;
+  if(def.guard){ dmg*=0.5; }
+  dmg=Math.max(0.1,dmg);
+  def.hp=Math.max(0,def.hp-dmg);
+  if(def===BT.me&&dmg>0) BT.tookDmg=true;
+  return `${att.name} used ${name}${unblockable?" (unblockable)":""} — ${dmg>=100?"💥 ":""}${dmg.toFixed(dmg<1?1:0)} damage${crit?" (crit!)":""}${def.guard?" (guarded)":""}`;
+}
+function act(f,o,action){
+  f.guard=false;
+  if(action.type==="guard"){ f.guard=true; f.st=Math.min(f.maxSt,f.st+25); return `${f.name} guards and catches their breath.`; }
+  if(action.type==="form"){ f.eff=action.eff; f.st-=15; f.formTurns=action.eff.form.tl?4:null; return `✨ ${f.name} transforms into ${action.eff.form.name}!`; }
+  if(action.type==="move"){ f.st-=MOVE_COST[f.rarOf(action.move)]; return attack(f,o,action.move); }
+  return attack(f,o,null);
+}
+function enemyAction(){
+  const en=BT.en;
+  const usable=en.abil.filter(a=>MOVE_COST[en.rarOf(a)]<=en.st);
+  if(en.st<20&&Math.random()<0.5) return {type:"guard"};
+  if(usable.length&&Math.random()<0.7){ usable.sort((a,b)=>MOVE_POWER[en.rarOf(b)]-MOVE_POWER[en.rarOf(a)]); return {type:"move",move:usable[Math.floor(Math.random()*Math.min(2,usable.length))]}; }
+  return {type:"punch"};
+}
+function myAutoAction(){
+  const me=BT.me;
+  const stronger=BT.myForms.filter(e=>e.ap>me.eff.ap+0.01).sort((a,b)=>b.ap-a.ap)[0];
+  if(stronger&&me.st>=15&&BT.round<2) return {type:"form",eff:injured(curOC(),stronger)};
+  const usable=me.abil.filter(a=>MOVE_COST[me.rarOf(a)]<=me.st).sort((a,b)=>MOVE_POWER[me.rarOf(b)]-MOVE_POWER[me.rarOf(a)]);
+  if(me.st<20&&Math.random()<0.5) return {type:"guard"};
+  if(usable.length) return {type:"move",move:usable[0]};
+  return {type:"punch"};
+}
+function battleRound(myAction){
+  if(!BT||BT.over) return;
+  BT.round++;
+  const me=BT.me,en=BT.en, enA=enemyAction();
+  const meFirst=me.eff.sp+Math.random()*0.5 >= en.eff.sp+Math.random()*0.5;
+  const order=meFirst?[[me,en,myAction],[en,me,enA]]:[[en,me,enA],[me,en,myAction]];
+  for(const [f,o,a] of order){ if(f.hp<=0||o.hp<=0) break; BT.log.push(act(f,o,a)); }
+  for(const f of [me,en]){
+    f.st=Math.min(f.maxSt,f.st+8);
+    if(f.formTurns!=null&&f.hp>0){ f.formTurns--; if(f.formTurns<=0){ f.eff=f.baseEff; f.formTurns=null; BT.log.push(`⏱ ${f.name}'s form ran out — back to base!`); } }
+  }
+  if(me.hp<=0||en.hp<=0||BT.round>=40) endBattle(en.hp<=0||(BT.round>=40&&me.hp>en.hp&&me.hp>0));
+  renderBattle();
+}
+function endBattle(won){
+  BT.over=true;
+  BT.log.push(won?`🏆 ${BT.me.name} wins!`:`💀 ${BT.me.name} was defeated.`);
+  const oc=curOC();
+  if(won&&!BT.tookDmg) award(oc,"perfect");
+  const res=finishFight(oc,BT.opp,BT.fid,BT.ocFid,won,BT.ctx);
+  save();
+  BT.res=res;
+}
+function bar(v,max,col){ return `<div class="bar" style="height:10px"><i style="width:${Math.max(0,v/max*100)}%;background:${col}"></i></div>`; }
+function renderBattle(){
+  if(!BT) return;
+  const me=BT.me,en=BT.en;
+  const side=(f,col)=>`<div class="card" style="margin-bottom:8px;padding:10px">
+    <div class="row" style="justify-content:space-between"><b style="flex:1">${esc(f.name)}</b><span class="small" style="flex:none">${esc(f.eff.form.name)}${f.formTurns!=null?" ⏱"+f.formTurns:""} · ${esc(tierCode(f.eff.ap))}</span></div>
+    <div class="row" style="margin-top:6px"><span class="small" style="flex:none;width:24px">HP</span>${bar(f.hp,100,col)}<span class="small" style="flex:none;width:34px;text-align:right">${Math.ceil(f.hp)}</span></div>
+    <div class="row" style="margin-top:4px"><span class="small" style="flex:none;width:24px">ST</span>${bar(f.st,f.maxSt,"var(--accent2)")}<span class="small" style="flex:none;width:34px;text-align:right">${Math.floor(f.st)}</span></div></div>`;
+  let controls="";
+  if(BT.over){
+    controls=`<button class="pri" id="btDone" style="width:100%">See results</button>`;
+  } else if(BT.picking){
+    const forms=BT.myForms.filter(e=>e.form.id!==me.eff.form.id);
+    controls=`<div class="small" style="margin-bottom:6px">Transform into (15 stamina):</div>`+forms.map(e=>`<button data-form="${e.form.id}" style="width:100%;margin-bottom:6px" ${me.st<15?"disabled":""}>${esc(e.form.name)} · ${esc(tierCode(e.ap))}${e.form.tl?" ⏱":""}</button>`).join("")+`<button id="btBack" style="width:100%">Back</button>`;
+  } else {
+    controls=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+      <button data-act="punch">👊 Punch<div class="small">free</div></button>
+      <button data-act="guard">🛡️ Guard<div class="small">+25 ST</div></button>
+      ${me.abil.map(a=>{ const rk=me.rarOf(a), c=MOVE_COST[rk]; return `<button data-move="${esc(a)}" ${me.st<c?"disabled style='opacity:.4'":""}><span style="color:${rar(rk)[3]}">${esc(a)}</span><div class="small">${c} ST · ${rar(rk)[1]}</div></button>`; }).join("")}
+      ${BT.myForms.length>1?`<button id="btForm">✨ Transform</button>`:""}
+      <button id="btAuto">⏩ Auto-finish</button></div>`;
+  }
+  $("#battleBox").innerHTML=`<h2 style="text-align:center">Round ${BT.round}</h2>${side(en,"var(--accent)")}${side(me,"var(--good)")}
+    <div class="card" style="font-size:13px;max-height:150px;overflow:auto;padding:10px">${BT.log.slice(-8).reverse().map((l,i)=>`<div style="${i?"color:var(--dim)":""};margin-bottom:3px">${esc(l)}</div>`).join("")}</div>${controls}`;
+  const B=$("#battleBox");
+  B.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>battleRound({type:b.dataset.act}));
+  B.querySelectorAll("[data-move]").forEach(b=>b.onclick=()=>battleRound({type:"move",move:b.dataset.move}));
+  B.querySelectorAll("[data-form]").forEach(b=>b.onclick=()=>{ BT.picking=false; battleRound({type:"form",eff:injured(curOC(),BT.myForms.find(e=>e.form.id===b.dataset.form))}); });
+  if($("#btForm")) $("#btForm").onclick=()=>{ BT.picking=true; renderBattle(); };
+  if($("#btBack")) $("#btBack").onclick=()=>{ BT.picking=false; renderBattle(); };
+  if($("#btAuto")) $("#btAuto").onclick=()=>{ let g=0; while(!BT.over&&g++<60) battleRound(myAutoAction()); };
+  if($("#btDone")) $("#btDone").onclick=()=>{ closeSheet("battleSheet"); const r=BT.res; BT=null; showFightResults([r]); };
+}
+
+// ---- finishing a fight (adds arena rewards) ----
+function finishFight(oc,opp,fid,ocFid,won,ctx){
+  const opts={};
+  if(ctx&&ctx.arena!=null){
+    opts.tag="Arena stage "+(ctx.arena+1)+(ctx.boss?" (BOSS)":"");
+    if(ctx.boss){ opts.luckBoost=10; opts.extraStats=won?2:0; opts.bonusText=won?"Boss reward: ×10 learn chance and +2 stats":""; }
+    else if(won){ opts.extraStats=1; opts.bonusText="Arena reward: +1 stat"; }
+  }
+  const oppE=effFor(opp,fid);
+  const res=resolveFight(oc,opp,fid,ocFid,won,opts);
+  if(won){ oc.bestAp=Math.max(oc.bestAp||0.5,oppE.ap); oc.bestSp=Math.max(oc.bestSp||0.5,oppE.sp); }
+  if(ctx&&ctx.arena!=null&&won&&ctx.arena===oc.ladder){
+    oc.ladder++; if(ctx.boss) award(oc,"boss");
+    if(oc.ladder>=ctx.total) award(oc,"arena");
+  }
+  return res;
+}
+
+// ================= OC SCREEN =================
+let ocSel={opp:null,form:null,ocForm:null}, ocTab="fight", creatingOC=false;
 function readPic(file,cb){
   const rd=new FileReader();
   rd.onload=()=>{ const im=new Image(); im.onload=()=>{
@@ -1185,33 +1340,523 @@ function readPic(file,cb){
     }; im.onerror=()=>toast("Couldn't read that picture"); im.src=rd.result; };
   rd.readAsDataURL(file);
 }
-function doFights(n){
-  const oc=db.oc, opp=anyChar(ocSel.opp);
-  const before={ap:oc.ap,sp:oc.sp,dur:oc.dur};
-  let w=0,l=0,learned=[],ups={};
-  for(let i=0;i<n;i++){
-    const r=ocFightOnce(oc,opp,ocSel.form,ocSel.ocForm);
-    r.won?w++:l++; learned=learned.concat(r.learned); if(r.statUp) ups[r.statUp]=(ups[r.statUp]||0)+1;
+function ocAvatar(oc,size){
+  return oc.img?`<div class="avatar" style="width:${size}px;height:${size}px;background-image:url('${oc.img}')"></div>`
+    :`<div class="avatar" style="width:${size}px;height:${size}px;font-size:${Math.round(size*.36)}px;background:${colorFor(oc.name)}">${esc(initials(oc.name))}</div>`;
+}
+function renderOC(){
+  initOCs();
+  const el=$("#v-oc"), oc=curOC();
+  if(!oc||creatingOC){
+    el.innerHTML=`<div class="card" style="text-align:center;padding:24px 16px">
+      <div style="font-size:44px">🧬</div><h2 style="margin:8px 0">Create your OC</h2>
+      <div class="small" style="margin-bottom:14px">Your OC starts as the weakest being alive: 10-C, slower than a human, every stat at 1. Win fights to grow stronger and learn your enemies' moves.</div>
+      <input id="ocName" placeholder="OC name" style="margin-bottom:10px">
+      <button class="pri" id="ocCreate" style="width:100%">Create OC</button>
+      ${oc?`<button id="ocCancelNew" style="width:100%;margin-top:8px">Cancel</button>`:""}</div>`;
+    $("#ocCreate").onclick=()=>{ const o=newOC($("#ocName").value.trim()||"OC "+(db.ocs.length+1)); db.ocs.push(o); db.ocActive=o.id; creatingOC=false; ocSel={opp:null,form:null,ocForm:null}; save(); renderOC(); };
+    if($("#ocCancelNew")) $("#ocCancelNew").onclick=()=>{ creatingOC=false; renderOC(); };
+    return;
   }
-  save();
+  const effs=ocEffs(oc), pk=effs.reduce((a,b)=>b.ap>a.ap?b:a);
+  const achN=Object.keys(oc.ach).length;
+  el.innerHTML=`
+    <div class="row" style="margin-bottom:10px">
+      <select id="ocSwitch">${db.ocs.map(o=>`<option value="${o.id}" ${o.id===oc.id?"selected":""}>${esc(o.name)}</option>`).join("")}</select>
+      <button class="sm" id="ocNew" style="flex:none">＋ New OC</button>
+    </div>
+    <div class="card"><div class="char">${ocAvatar(oc,60)}
+      <div class="info"><h2 style="margin:0">${esc(oc.name)}</h2>
+        <div class="verse">${oc.wins}W / ${oc.losses}L · 🏅 ${achN}/${ACH.length}${oc.injury>0?` · <span style="color:#ff8a7a">🤕 injured (${oc.injury})</span>`:""}</div></div>
+      <button class="sm" id="ocPicBtn" style="flex:none">📷</button><button class="sm" id="ocShare" style="flex:none">📤</button>
+      <input type="file" id="ocPicFile" accept="image/*" style="display:none"></div>
+      <table class="ft" style="margin-top:10px">
+        <tr><th>Stat</th><th>Base</th><th>Peak${oc.forms.length?" ("+esc(pk.form.name)+")":""}</th></tr>
+        <tr><td>Attack</td><td style="color:${tierColor(oc.ap)}">${esc(tierName(oc.ap))}</td><td style="color:${tierColor(pk.ap)}">${esc(tierCode(pk.ap))}</td></tr>
+        <tr><td>Speed</td><td>${esc(speedName(oc.sp))}</td><td>${esc(speedName(pk.sp))}</td></tr>
+        <tr><td>Durability</td><td>${esc(tierName(oc.dur))}</td><td>${esc(tierCode(pk.dur))}</td></tr></table>
+      <div style="margin-top:8px">${STATS.map(([k,n])=>`<div class="stat"><span>${n}</span><div class="bar"><i style="width:${oc.stats[k]*10}%"></i></div><em>${oc.stats[k]}</em></div>`).join("")}</div>
+      ${oc.abil.length?`<div class="small" style="margin-top:8px">Moves</div><div class="chips">${oc.abil.map(a=>rarChip(a,oc.abilR[a.toLowerCase()])).join("")}</div>`:""}
+      ${oc.forms.length?`<div class="small" style="margin-top:8px">Forms</div><div class="chips">${oc.forms.map(f=>rarChip(f.name,f.rarity,`${f.tl?" ⏱":""} <span class="small">from ${esc(f.from)}</span>`)).join("")}</div>`:""}
+    </div>
+    <div class="seg" id="ocTabs">
+      ${[["fight","⚔️ Fight"],["arena","🏟️ Arena"],["train","🏋️ Train"],["fuse","🧪 Fuse"],["ach","🏅"]].map(([k,n])=>`<button data-t="${k}" class="${ocTab===k?"on":""}">${n}</button>`).join("")}
+    </div>
+    <div id="ocPanel"></div>
+    ${oc.log.length?`<div class="card"><b>Log</b>${oc.log.slice(0,12).map(l=>`<div class="small" style="margin-top:6px;color:var(--text)">${esc(l.txt)}</div>`).join("")}</div>`:""}
+    <div class="card"><b>Luck</b><div class="small" style="margin:4px 0 8px">Multiplies your chance to learn moves. ×1 uses the real odds.</div>
+      <div class="seg" id="ocLuck" style="margin:0">${[1,10,100,1000].map(v=>`<button data-l="${v}" class="${(oc.luck||1)===v?"on":""}">×${v}</button>`).join("")}</div></div>
+    <div class="row" style="margin-bottom:10px"><button id="ocToRoster">Add OC to characters</button><button id="ocReset" class="danger">Delete this OC</button></div>`;
+  $("#ocSwitch").onchange=e=>{ db.ocActive=e.target.value; ocSel={opp:null,form:null,ocForm:null}; save(); renderOC(); };
+  $("#ocNew").onclick=()=>{ creatingOC=true; renderOC(); };
+  document.querySelectorAll("#ocTabs button").forEach(b=>b.onclick=()=>{ ocTab=b.dataset.t; renderOC(); });
+  el.querySelectorAll("#ocLuck button").forEach(b=>b.onclick=()=>{ oc.luck=+b.dataset.l; save(); renderOC(); });
+  $("#ocPicBtn").onclick=()=>$("#ocPicFile").click();
+  $("#ocPicFile").onchange=e=>{ const f=e.target.files[0]; if(!f) return; readPic(f,url=>{ oc.img=url; save(); renderOC(); }); e.target.value=""; };
+  $("#ocShare").onclick=()=>shareOCCard(oc);
+  let armed=false;
+  $("#ocReset").onclick=()=>{ if(!armed){ armed=true; $("#ocReset").textContent="Tap again to delete "+oc.name; setTimeout(()=>{ armed=false; const b=$("#ocReset"); if(b) b.textContent="Delete this OC"; },3000); return; }
+    db.ocs=db.ocs.filter(o=>o.id!==oc.id); db.ocActive=db.ocs[0]?.id; ocSel={opp:null,form:null,ocForm:null}; save(); renderOC(); };
+  $("#ocToRoster").onclick=()=>{
+    const fl=v=>Math.max(0,Math.floor(v));
+    let c=db.chars.find(x=>x.ocLink===oc.id);
+    const forms=[{id:uid(),name:"Base",mult:1,apOv:null,spOv:null,tl:false}].concat(effs.slice(1).map((e,i)=>({id:uid(),name:e.form.name,mult:1,apOv:fl(e.ap),spOv:fl(e.sp),tl:e.form.tl,rarity:oc.forms[i].rarity})));
+    const data={name:oc.name,verse:"Original character",img:oc.img,abil:oc.abil.join(", "),abilRarity:{...oc.abilR},notes:`OC record: ${oc.wins}W / ${oc.losses}L`,
+      stats:{...oc.stats},ratings:{own:{tier:fl(oc.ap),speed:fl(oc.sp),dur:fl(oc.dur)},vsb:null,db:null},forms,ocLink:oc.id};
+    if(c) Object.assign(c,data); else db.chars.push(newChar(data));
+    save(); toast(c?"OC updated in characters":"OC added to characters");
+  };
+  ({fight:panelFight,arena:panelArena,train:panelTrain,fuse:panelFuse,ach:panelAch})[ocTab](oc,effs,pk);
+}
+function oppSelectHTML(oc){
+  const roster=db.chars.filter(c=>c.ocLink!==oc.id).slice().sort((a,b)=>peak(a,src()).ap-peak(b,src()).ap);
+  const others=db.ocs.filter(o=>o.id!==oc.id);
+  return `<optgroup label="Training grounds">${NPCS.map(n=>`<option value="${n.id}" ${n.id===ocSel.opp?"selected":""}>${esc(n.name)} — ${esc(tierCode(formsEff(n,"own")[0].ap))}</option>`).join("")}</optgroup>
+    ${roster.length?`<optgroup label="Your characters">${roster.map(c=>`<option value="${c.id}" ${c.id===ocSel.opp?"selected":""}>${esc(c.name)} — ${esc(tierCode(formsEff(c,src())[0].ap))}</option>`).join("")}</optgroup>`:""}
+    ${others.length?`<optgroup label="Your other OCs">${others.map(o=>`<option value="${o.id}" ${o.id===ocSel.opp?"selected":""}>${esc(o.name)} — ${esc(tierCode(o.ap))}</option>`).join("")}</optgroup>`:""}`;
+}
+function learnListHTML(L,luck){
+  return L.length?`<div class="small" style="margin-top:12px">If you win, chance to learn:</div>
+    ${L.map(m=>`<div class="row" style="justify-content:space-between;margin-top:6px;font-size:14px"><span style="flex:1">${m.kind==="form"?"✨ ":"⚡ "}<span style="color:${rar(m.rarity)[3]}">${esc(m.name)}</span> <span class="tag" style="background:var(--panel2);color:${rar(m.rarity)[3]}">${rar(m.rarity)[1]}</span>${m.kind==="form"&&m.ratio?` <span class="small">×${Number(m.ratio.toPrecision(2)).toLocaleString()}${m.after?" over "+esc(m.after):""}</span>`:""}</span><span class="small" style="flex:none">${fmtOdds(Math.max(1,Math.round(m.odds/luck)))}</span></div>`).join("")}`
+    :`<div class="small" style="margin-top:12px">Nothing new to learn from this opponent.</div>`;
+}
+function panelFight(oc,effs,pk){
+  if(ocSel.opp&&!getOpp(ocSel.opp)) ocSel.opp=null;
+  if(!ocSel.opp){ const nx=NPCS.find(n=>formsEff(n,"own")[0].ap>=oc.ap-0.6)||NPCS[NPCS.length-1]; ocSel.opp=nx.id; ocSel.form=null; }
+  const opp=getOpp(ocSel.opp);
+  if(!ocSel.form||!opp.forms.find(f=>f.id===ocSel.form)) ocSel.form=opp.forms[0].id;
+  if(!effs.find(e=>e.form.id===ocSel.ocForm)) ocSel.ocForm=pk.form.id;
+  const oppE=effFor(opp,ocSel.form), ocE=injured(oc,effs.find(e=>e.form.id===ocSel.ocForm));
+  const pct=quickWinChance(oc,ocSel.ocForm,opp,ocSel.form)*100;
+  const pctTxt=pct>=1?pct.toFixed(0)+"%":pct>=0.01?pct.toFixed(2)+"%":"< 0.01%";
+  $("#ocPanel").innerHTML=`<div class="card">
+    <label style="margin-top:0">Opponent</label><select id="ocOpp">${oppSelectHTML(oc)}</select>
+    <div class="row">
+      <div><label>Their form</label><select id="ocOppForm">${opp.forms.map((f,i)=>`<option value="${f.id}" ${f.id===ocSel.form?"selected":""}>${esc(f.name)} (${esc(tierCode(opp.effs[i].ap))})</option>`).join("")}</select></div>
+      <div><label>Your form</label><select id="ocMyForm">${effs.map(e=>`<option value="${e.form.id}" ${e.form.id===ocSel.ocForm?"selected":""}>${esc(e.form.name)}</option>`).join("")}</select></div>
+    </div>
+    <div class="verdict" style="margin-top:12px">
+      <div class="small">${esc(oc.name)} (${esc(tierCode(ocE.ap))}) vs ${esc(opp.name)} (${esc(tierCode(oppE.ap))})</div>
+      <div class="big">Win chance: ${pctTxt}</div>
+      <div class="meter"><i style="width:${Math.max(0.5,pct)}%;background:var(--good)"></i><i style="width:${100-Math.max(0.5,pct)}%;background:var(--accent)"></i></div>
+    </div>
+    ${learnListHTML(learnables(oc,opp,ocSel.form),oc.luck||1)}
+    <button class="pri" id="ocBattle" style="width:100%;margin-top:14px">⚔️ Battle (turn-based)</button>
+    <div class="row" style="margin-top:8px"><button id="ocFight">⚡ Quick fight</button><button id="ocFight10">Quick ×10</button></div>
+  </div>`;
+  $("#ocOpp").onchange=e=>{ ocSel.opp=e.target.value; ocSel.form=null; renderOC(); };
+  $("#ocOppForm").onchange=e=>{ ocSel.form=e.target.value; renderOC(); };
+  $("#ocMyForm").onchange=e=>{ ocSel.ocForm=e.target.value; renderOC(); };
+  $("#ocBattle").onclick=()=>startBattle(ocSel.opp,ocSel.form,ocSel.ocForm,null);
+  $("#ocFight").onclick=()=>quickFights(1);
+  $("#ocFight10").onclick=()=>quickFights(10);
+}
+function quickFights(n,ctx){
+  const oc=curOC(), id=ctx?ctx.oppId:ocSel.opp, fid=ctx?ctx.fid:ocSel.form, ocFid=ctx?ctx.ocFid:ocSel.ocForm;
+  const out=[];
+  for(let i=0;i<n;i++){
+    const opp=getOpp(id);
+    const won=Math.random()<quickWinChance(oc,ocFid,opp,fid);
+    out.push(finishFight(oc,opp,fid,ocFid,won,ctx));
+    if(ctx&&won) break;
+  }
+  save(); showFightResults(out);
+}
+function showFightResults(list){
+  const oc=curOC(), w=list.filter(r=>r.won).length, l=list.length-w;
+  const first=list[0].before, after={ap:oc.ap,sp:oc.sp,dur:oc.dur};
+  const learned=[].concat(...list.map(r=>r.learned)), ups={};
+  list.forEach(r=>Object.entries(r.statUps).forEach(([k,v])=>ups[k]=(ups[k]||0)+v));
   const ch=(label,a,b,fn)=>Math.floor(a)!==Math.floor(b)?`<div style="margin-top:6px">${label}: <span class="small">${esc(fn(a))}</span> → <b class="win">${esc(fn(b))}</b></div>`:"";
   const statNames=Object.fromEntries(STATS);
+  const bonus=list.map(r=>r.bonus).filter(Boolean);
   $("#ocBox").innerHTML=`
-    <div style="text-align:center;font-size:48px">${n===1?(w?"🏆":"💀"):(w>l?"🏆":"💀")}</div>
-    <h2 style="text-align:center">${n===1?(w?"Victory!":"Defeated…"):`${w} wins · ${l} losses`}</h2>
-    <div class="small" style="text-align:center">vs ${esc(opp.name)}</div>
+    <div style="text-align:center;font-size:48px">${w>l||(list.length===1&&w)?"🏆":"💀"}</div>
+    <h2 style="text-align:center">${list.length===1?(w?"Victory!":"Defeated…"):`${w} wins · ${l} losses`}</h2>
+    <div class="small" style="text-align:center">vs ${esc(list[0].opp)}</div>
     <div class="card" style="margin-top:12px">
-      ${ch("Attack",before.ap,oc.ap,tierName)}${ch("Speed",before.sp,oc.sp,speedName)}${ch("Durability",before.dur,oc.dur,tierName)}
+      ${ch("Attack",first.ap,after.ap,tierName)}${ch("Speed",first.sp,after.sp,speedName)}${ch("Durability",first.dur,after.dur,tierName)}
       ${Object.keys(ups).length?`<div style="margin-top:6px">Stats up: ${Object.entries(ups).map(([k,v])=>esc(statNames[k])+" +"+v).join(", ")}</div>`:""}
-      ${w&&Math.floor(before.ap)===Math.floor(oc.ap)&&Math.floor(before.sp)===Math.floor(oc.sp)?`<div class="small" style="margin-top:6px">You grew stronger, but not enough for a new tier yet.</div>`:""}
-      ${!w?`<div class="small" style="margin-top:6px">Losing still teaches you a little. Try a weaker opponent to level up.</div>`:""}
+      ${bonus.map(b=>`<div style="margin-top:6px;color:var(--accent2)">🎁 ${esc(b)}</div>`).join("")}
+      ${w&&Math.floor(first.ap)===Math.floor(after.ap)&&Math.floor(first.sp)===Math.floor(after.sp)?`<div class="small" style="margin-top:6px">You grew stronger, but not enough for a new tier yet.</div>`:""}
+      ${!w?`<div class="small" style="margin-top:6px">Losing still teaches you a little. Try a weaker opponent or train.</div>`:""}
     </div>
     ${learned.length?`<div class="champ"><div class="small">🎉 YOU LEARNED</div>${learned.map(m=>`<div class="big">${m.kind==="form"?"✨ ":"⚡ "}${esc(m.name)}</div><div class="small" style="color:${rar(m.rarity)[3]}">${rar(m.rarity)[1].toUpperCase()} · ${fmtOdds(m.odds)} chance!</div>`).join("")}</div>`:""}
     <button class="pri" id="ocOk" style="width:100%;margin-top:14px">Continue</button>`;
   $("#ocOk").onclick=()=>{ closeSheet("ocSheet"); renderOC(); };
   openSheet("ocSheet");
 }
+function panelArena(oc){
+  const stages=arenaStages(), total=stages.length, at=Math.min(oc.ladder,total);
+  if(!total){ $("#ocPanel").innerHTML=`<div class="empty">No opponents yet.</div>`; return; }
+  const cur=stages[at];
+  let html=`<div class="card"><b>🏟️ Arena ladder</b>
+    <div class="small" style="margin:4px 0 10px">${total} stages from weakest to strongest. Every 5th stage is a boss. Each win gives +1 stat; bosses give +2 stats and ×10 learn chance.</div>
+    <div class="bar" style="height:10px"><i style="width:${at/total*100}%;background:var(--accent2)"></i></div>
+    <div class="small" style="margin-top:4px">Stage ${Math.min(at+1,total)} / ${total}</div>`;
+  if(at>=total) html+=`<div class="champ"><div class="small">🏆 ARENA COMPLETE</div><div class="big">${esc(oc.name)} is the champion!</div></div>
+    <button id="arReset" style="width:100%;margin-top:10px">Restart the ladder</button>`;
+  else {
+    const opp=getOpp(cur.id), pct=quickWinChance(oc,ocEffs(oc).reduce((a,b)=>b.ap>a.ap?b:a).form.id,opp,cur.fid)*100;
+    html+=`<div class="verdict" style="margin-top:12px">${cur.boss?`<div style="color:var(--accent);font-weight:800">👹 BOSS STAGE</div>`:""}
+      <div class="big">${esc(cur.name)}</div><div class="small">${esc(tierName(effFor(opp,cur.fid).ap))} · win chance ${pct>=1?pct.toFixed(0)+"%":pct.toFixed(2)+"%"}</div></div>
+      <button class="pri" id="arBattle" style="width:100%;margin-top:12px">⚔️ Battle (turn-based)</button>
+      <button id="arQuick" style="width:100%;margin-top:8px">⚡ Quick fight</button>`;
+  }
+  html+=`<div style="margin-top:14px">${stages.map((s,i)=>`<div class="match" style="${i===at?"border-color:var(--accent)":""}"><span class="${i<at?"win":i===at?"":"small"}">${i+1}. ${s.boss?"👹 ":""}${esc(s.name)}</span><span class="small">${esc(tierCode(s.ap))}${i<at?" ✓":""}</span></div>`).join("")}</div></div>`;
+  $("#ocPanel").innerHTML=html;
+  const ocFid=ocEffs(oc).reduce((a,b)=>b.ap>a.ap?b:a).form.id;
+  const ctx=()=>({arena:at,boss:cur.boss,total,oppId:cur.id,fid:cur.fid,ocFid});
+  if($("#arBattle")) $("#arBattle").onclick=()=>startBattle(cur.id,cur.fid,ocFid,ctx());
+  if($("#arQuick")) $("#arQuick").onclick=()=>quickFights(1,ctx());
+  if($("#arReset")) $("#arReset").onclick=()=>{ oc.ladder=0; save(); renderOC(); };
+}
+function panelTrain(oc){
+  $("#ocPanel").innerHTML=`<div class="card"><b>🏋️ Training</b>
+    <div class="small" style="margin:4px 0 10px">Train instead of fighting. Power, Speed and Toughness can only go about half a tier past the strongest enemy you've beaten. Stats get harder to raise the higher they are. 12% chance to get injured (weaker for 3 fights).</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${TRAIN.map(t=>`<button data-tr="${t[0]}">${t[1]}${t[0].length<=3&&["ap","sp","dur"].includes(t[0])?"":` <span class="small">${oc.stats[t[0]]}/10</span>`}</button>`).join("")}</div>
+    <div class="small" id="trMsg" style="margin-top:10px;min-height:18px"></div></div>`;
+  $("#ocPanel").querySelectorAll("[data-tr]").forEach(b=>b.onclick=()=>{ const m=doTrain(oc,b.dataset.tr); save(); renderOC(); $("#trMsg").textContent=m; });
+}
+function panelFuse(oc){
+  const ab=oc.abil;
+  $("#ocPanel").innerHTML=`<div class="card"><b>🧪 Move fusion</b>
+    <div class="small" style="margin:4px 0 10px">Fuse two moves you know into a new one, one rarity higher. Each win gives 1 fusion token. Rarer results are harder to pull off.</div>
+    <div>Tokens: <b>${oc.fuseTokens}</b></div>
+    ${ab.length<2?`<div class="empty">Learn at least 2 moves first.</div>`:`
+    <div class="row"><div><label>Move 1</label><select id="fu1">${ab.map((a,i)=>`<option value="${i}">${esc(a)}</option>`).join("")}</select></div>
+      <div><label>Move 2</label><select id="fu2">${ab.map((a,i)=>`<option value="${i}" ${i===1?"selected":""}>${esc(a)}</option>`).join("")}</select></div></div>
+    <label>Name of the new move</label><input id="fuName" placeholder="e.g. Fire Rasengan">
+    <div id="fuInfo" class="calcout"></div>
+    <button class="pri" id="fuGo" style="width:100%;margin-top:10px" ${oc.fuseTokens<1?"disabled style='opacity:.5;width:100%;margin-top:10px'":""}>🧪 Fuse (1 token)</button>`}
+  </div>`;
+  if(ab.length<2) return;
+  const info=()=>{ const a=ab[+$("#fu1").value], b=ab[+$("#fu2").value];
+    if(a===b){ $("#fuInfo").innerHTML="Pick two different moves"; return null; }
+    const rk=fuseResultRarity(oc,a,b), r=rar(rk);
+    $("#fuInfo").innerHTML=`Result: <b style="color:${r[3]}">${r[1]}</b> · success chance ${Math.round(FUSE_CHANCE[rk]*100)}%`;
+    return {a,b,rk}; };
+  $("#fu1").onchange=info; $("#fu2").onchange=info; info();
+  $("#fuGo").onclick=()=>{
+    const x=info(); if(!x||oc.fuseTokens<1) return;
+    const name=($("#fuName").value.trim())||`${x.a} × ${x.b}`;
+    if(oc.abil.some(m=>m.toLowerCase()===name.toLowerCase())){ toast("You already know a move with that name"); return; }
+    oc.fuseTokens--;
+    if(Math.random()<FUSE_CHANCE[x.rk]){ oc.abil.push(name); oc.abilR[name.toLowerCase()]=x.rk; award(oc,"fuse");
+      oc.log.unshift({t:Date.now(),txt:`🧪 Fused ${x.a} + ${x.b} into ${name} (${rar(x.rk)[1]})`}); toast(`🧪 Success! You created ${name}`); }
+    else { oc.log.unshift({t:Date.now(),txt:`🧪 Fusion of ${x.a} + ${x.b} failed`}); toast("💨 The fusion failed…"); }
+    save(); renderOC();
+  };
+}
+function panelAch(oc){
+  $("#ocPanel").innerHTML=`<div class="card"><b>🏅 Achievements</b> <span class="small">${Object.keys(oc.ach).length} / ${ACH.length}</span>
+    ${ACH.map(([k,n,d])=>`<div class="row" style="margin-top:10px;opacity:${oc.ach[k]?1:0.45}"><span style="flex:none;font-size:22px">${oc.ach[k]?"🏅":"🔒"}</span>
+      <div style="flex:1"><b>${esc(n)}</b><div class="small">${esc(d)}</div></div></div>`).join("")}</div>`;
+}
 
+// ================= SCALING CHAINS =================
+// A chain says "my form X is above / equal to their form Y". The base tier (Mine) of a character
+// with chains is calculated from them, so changing Toneri moves everyone who scales from him.
+function chainRequiredBase(c,link){
+  const t=byId(link.to); if(!t) return -1;
+  const te=formsEff(t,"own"), target=(te.find(e=>e.form.id===link.toForm)||te.reduce((a,b)=>b.ap>a.ap?b:a)).ap;
+  let myIdx=c.forms.findIndex(f=>f.id===link.myForm); if(myIdx<0) myIdx=0;
+  for(let b=0;b<TIERS.length;b++){
+    const clone={...c,ratings:{...c.ratings,own:{...c.ratings.own,tier:b,dur:b}}};
+    const pos=formsEff(clone,"own")[myIdx].ap;
+    if(link.rel===">" ? pos>target+1e-6 : Math.floor(pos)>=Math.floor(target)) return b;
+  }
+  return TIERS.length-1;
+}
+function resolveChains(){
+  if(!db||!db.chars) return;
+  for(let pass=0;pass<8;pass++){
+    let changed=false;
+    db.chars.forEach(c=>{
+      if(!c.chains||!c.chains.length) return;
+      let req=-1; c.chains.forEach(l=>{ req=Math.max(req,chainRequiredBase(c,l)); });
+      const r=c.ratings.own;
+      if(req>=0&&req!==r.tier){ const d=r.dur-r.tier; r.tier=req; r.dur=Math.max(0,Math.min(TIERS.length-1,req+d)); changed=true; }
+    });
+    if(!changed) break;
+  }
+}
+function chainsCardHTML(c){
+  const out=(c.chains||[]).map(l=>{ const t=byId(l.to); if(!t) return "";
+    const mf=c.forms.find(f=>f.id===l.myForm)||c.forms[0], tf=t.forms.find(f=>f.id===l.toForm)||t.forms[0];
+    return `<div style="border-top:1px solid var(--line);padding:8px 0"><div class="row" style="justify-content:space-between">
+      <span style="flex:1"><b>${esc(c.name)}</b> <span class="small">(${esc(mf.name)})</span> <b style="color:var(--accent)">${l.rel===">"?"&gt;":"="}</b> <b>${esc(t.name)}</b> <span class="small">(${esc(tf.name)})</span></span>
+      <button class="sm" data-delchain="${l.id}" style="flex:none;padding:3px 9px">✕</button></div>${l.note?`<div class="small">${esc(l.note)}</div>`:""}</div>`; }).join("");
+  const incoming=db.chars.filter(o=>(o.chains||[]).some(l=>l.to===c.id)).map(o=>esc(o.name));
+  return `<div class="card"><div class="row" style="justify-content:space-between"><div class="small" style="flex:none">🔗 Scaling chains</div>
+    <button class="sm" id="dAddChain" style="flex:none">＋ Add chain</button></div>
+    ${out||`<div class="small" style="margin-top:8px">No chains. Add one like "Naruto (Kurama Link) &gt; Toneri — tanked the moon split".</div>`}
+    ${(c.chains||[]).length?`<div class="small" style="margin-top:6px;color:var(--accent2)">Base tier (Mine) is set automatically by these chains.</div>`:""}
+    ${incoming.length?`<div class="small" style="margin-top:6px">Scaled from this character: ${incoming.join(", ")}</div>`:""}</div>`;
+}
+let chainChar=null;
+function openChain(id){
+  chainChar=id; const c=byId(id);
+  const others=db.chars.filter(o=>o.id!==id).sort((a,b)=>a.name.localeCompare(b.name));
+  if(!others.length){ toast("Add another character first"); return; }
+  $("#chBox").innerHTML=`<h2>Add scaling chain</h2>
+    <div class="small">${esc(c.name)}'s base tier will be calculated so this stays true.</div>
+    <label>${esc(c.name)}'s form</label><select id="chMy">${c.forms.map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join("")}</select>
+    <label>Relation</label><select id="chRel"><option value=">">is stronger than (&gt;)</option><option value="=">is equal to (=)</option></select>
+    <label>Other character</label><select id="chTo">${others.map(o=>`<option value="${o.id}">${esc(o.name)}</option>`).join("")}</select>
+    <label>Their form</label><select id="chToF"></select>
+    <label>Why? (feat / reason)</label><input id="chNote" placeholder="e.g. Tanked Toneri's moon-splitting slash">
+    <div class="row" style="margin-top:14px"><button id="chCancel">Cancel</button><button class="pri" id="chSave">Save chain</button></div>`;
+  const fillF=()=>{ const t=byId($("#chTo").value); $("#chToF").innerHTML=t.forms.map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join(""); };
+  $("#chTo").onchange=fillF; fillF();
+  $("#chCancel").onclick=()=>closeSheet("chainSheet");
+  $("#chSave").onclick=()=>{
+    const link={id:uid(),myForm:$("#chMy").value,rel:$("#chRel").value,to:$("#chTo").value,toForm:$("#chToF").value,note:$("#chNote").value.trim()};
+    // stop loops: the other character can't already scale from this one
+    const reach=(from,goal,seen=new Set())=>{ if(from===goal) return true; if(seen.has(from)) return false; seen.add(from);
+      return (byId(from)?.chains||[]).some(l=>reach(l.to,goal,seen)); };
+    if(reach(link.to,c.id)){ toast("That would make a loop — "+byId(link.to).name+" already scales from "+c.name); return; }
+    c.chains=c.chains||[]; c.chains.push(link);
+    const before=c.ratings.own.tier; save();
+    closeSheet("chainSheet"); showDetail(id); render();
+    toast(before!==c.ratings.own.tier?`${c.name}'s base is now ${TIERS[c.ratings.own.tier].split(" ")[0]}`:"Chain saved");
+  };
+  openSheet("chainSheet");
+}
+
+// ================= CHARACTER PACKS =================
+// [name, base tier, speed, [str,iq,hax,stam,skill,exp], "ability:rarity, …", [[form, multiplier or tier, rarity, timeLimited, speed]]]
+const PACKS=[
+ {id:"naruto",name:"Naruto",chars:[
+  ["Sasuke Uchiha","5-C Moon","Massively Hypersonic",[7,9,8,8,9,9],"Sharingan:uncommon, Chidori:rare, Amaterasu:epic, Kirin:epic, Rinnegan Teleport:legendary, Indra's Arrow:mythic",[["Base (adult)"],["Susanoo",10,"epic"],["Perfect Susanoo",20,"legendary"],["Six Paths Rinnegan","4-B Solar System","legendary"]]],
+  ["Madara Uchiha","6-A Continent","Massively Hypersonic",[8,9,9,9,10,10],"Wood Release:rare, Meteor Drop:epic, Limbo:legendary, Infinite Tsukuyomi:mythic",[["Edo Tensei"],["Perfect Susanoo",10,"epic"],["Ten-Tails Jinchuriki","4-B Solar System","mythic"]]],
+  ["Itachi Uchiha","7-B City","Massively Hypersonic",[5,10,9,4,9,9],"Fireball Jutsu:common, Tsukuyomi:epic, Amaterasu:epic, Izanami:legendary",[["Base"],["Susanoo",20,"epic",true]]],
+  ["Toneri Otsutsuki","5-C Moon","Massively Hypersonic",[7,7,8,7,6,6],"Puppet Control:uncommon, Golden Wheel Reincarnation Explosion:epic, Moon-Splitting Slash:legendary",[["Base"],["Tenseigan Chakra Mode",10,"legendary"]]],
+  ["Momoshiki Otsutsuki","5-B Planet","Sub-Relativistic",[8,8,9,8,7,8],"Jutsu Absorption:epic, Giant Rasengan:rare, Truth-Seeking Balls:legendary",[["Base"],["Fused with Kinshiki",10,"mythic"]]],
+  ["Kaguya Otsutsuki","4-B Solar System","Massively FTL",[7,6,10,9,5,9],"All-Killing Ash Bones:epic, Dimension Travel:legendary, Expansive Truth-Seeking Ball:mythic",[["Base"]]]]},
+ {id:"db",name:"Dragon Ball",chars:[
+  ["Vegeta","4-B Solar System","Massively FTL",[9,7,4,8,9,9],"Galick Gun:rare, Big Bang Attack:rare, Final Flash:epic",[["Base (Super)"],["Super Saiyan",50,"rare"],["Super Saiyan Blue","High 3-A Universe+","legendary",false,"Massively FTL+"],["Ultra Ego","High 3-A Universe+","mythic",false,"Massively FTL+"]]],
+  ["Frieza","4-B Solar System","Massively FTL",[8,8,5,7,8,9],"Telekinesis:uncommon, Death Beam:rare, Supernova:epic",[["Final Form"],["Golden Frieza",50,"epic"],["Black Frieza","High 3-A Universe+","mythic",false,"Massively FTL+"]]],
+  ["Gohan","4-B Solar System","Massively FTL",[9,9,4,7,8,8],"Masenko:rare, Special Beam Cannon:epic",[["Ultimate"],["Beast","High 3-A Universe+","mythic",false,"Massively FTL+"]]],
+  ["Beerus","High 3-A Universe+","Massively FTL+",[9,8,9,9,10,10],"Sphere of Destruction:legendary, Hakai:mythic",[["Base"]]],
+  ["Jiren","High 3-A Universe+","Massively FTL+",[10,7,4,10,10,10],"Power Impact:epic, Infinity Rush:legendary",[["Base"]]],
+  ["Broly","4-B Solar System","Massively FTL",[10,3,3,10,7,5],"Eraser Cannon:epic, Gigantic Roar:legendary",[["Base"],["Legendary Super Saiyan","High 3-A Universe+","mythic",false,"Massively FTL+"]]]]},
+ {id:"op",name:"One Piece",chars:[
+  ["Monkey D. Luffy","6-B Country","Massively Hypersonic",[9,4,6,9,8,8],"Gum-Gum Pistol:common, Observation Haki:rare, Conqueror's Haki:epic, Bajrang Gun:legendary",[["Base"],["Gear 2",3,"rare"],["Gear 4",10,"epic",true],["Gear 5",10,"mythic",true]]],
+  ["Roronoa Zoro","6-B Country","Massively Hypersonic",[9,5,5,9,10,9],"Three Sword Style:rare, Asura:epic, Conqueror's Haki:epic",[["Base"],["King of Hell",10,"legendary"]]],
+  ["Whitebeard","6-A Continent","Massively Hypersonic",[10,6,7,8,9,10],"Quake Punch:epic, Seaquake:legendary",[["Base"]]],
+  ["Kaido","6-A Continent","Massively Hypersonic",[10,5,5,10,9,10],"Boro Breath:rare, Thunder Bagua:epic",[["Human"],["Hybrid Form",2,"epic"]]],
+  ["Shanks","6-A Continent","Massively Hypersonic",[9,8,7,9,10,10],"Conqueror's Haki:epic, Divine Departure:legendary",[["Base"]]],
+  ["Blackbeard","6-A Continent","Massively Hypersonic",[9,7,9,9,7,8],"Black Hole:epic, Quake Punch:epic, Darkness Absorption:legendary",[["Base"]]]]},
+ {id:"bleach",name:"Bleach",chars:[
+  ["Ichigo Kurosaki","7-A Mountain","Massively Hypersonic",[8,5,6,9,8,8],"Getsuga Tensho:rare, Hollowfication:epic",[["Shikai"],["Bankai",10,"epic"],["Final Getsuga Tensho","5-C Moon","mythic",true]]],
+  ["Sosuke Aizen","6-C Island","Massively Hypersonic",[7,10,10,9,9,10],"Hado #90 Kurohitsugi:epic, Kyoka Suigetsu:legendary",[["Base"],["Hogyoku Fusion","5-C Moon","mythic"]]],
+  ["Yhwach","5-B Planet","Massively FTL",[8,9,10,9,9,10],"Auswählen:legendary, The Almighty:mythic",[["Base"]]],
+  ["Kenpachi Zaraki","6-B Country","Massively Hypersonic",[10,3,2,10,9,9],"Kendo:rare, Nozarashi Slash:epic",[["Base"],["Bankai",10,"legendary"]]],
+  ["Byakuya Kuchiki","7-A Mountain","Massively Hypersonic",[6,8,6,7,9,9],"Flash Step:uncommon, Senbonzakura:rare",[["Shikai"],["Bankai",10,"epic"]]]]},
+ {id:"jjk",name:"Jujutsu Kaisen",chars:[
+  ["Satoru Gojo","7-B City","Massively Hypersonic",[8,10,10,8,10,9],"Lapse Blue:rare, Reversal Red:epic, Hollow Purple:legendary, Infinity:mythic, Unlimited Void:mythic",[["Base"]]],
+  ["Ryomen Sukuna","7-B City","Massively Hypersonic",[9,9,10,9,10,10],"Dismantle:rare, Cleave:rare, Fuga:epic, Malevolent Shrine:mythic",[["Base"],["Heian Form",3,"legendary"]]],
+  ["Yuji Itadori","7-C Town","Hypersonic",[9,5,4,9,8,6],"Divergent Fist:common, Black Flash:epic",[["Base"]]],
+  ["Megumi Fushiguro","7-C Town","Hypersonic",[5,8,7,6,7,6],"Ten Shadows:rare, Chimera Shadow Garden:epic",[["Base"]]],
+  ["Mahoraga","7-B City","Massively Hypersonic",[9,4,9,9,8,7],"Sword of Extermination:epic, Adaptation:mythic",[["Base"]]]]}
+];
+function packToChar(p,row){
+  const [name,tier,speed,s,ab,forms]=row;
+  const abil=[], ar={};
+  ab.split(",").map(x=>x.trim()).filter(Boolean).forEach(x=>{ const i=x.lastIndexOf(":"); const n=i>0?x.slice(0,i):x; abil.push(n); ar[n.toLowerCase()]=i>0?x.slice(i+1):"rare"; });
+  return newChar({name,verse:p.name,stats:{str:s[0],iq:s[1],hax:s[2],stam:s[3],skill:s[4],exp:s[5]},
+    ratings:{own:{tier:T(tier),speed:S(speed),dur:T(tier)},vsb:null,db:null},
+    abil:abil.join(", "),abilRarity:ar,notes:`From the ${p.name} pack — an estimate, edit it to your own scaling.`,
+    forms:forms.map((f,i)=>({id:uid(),name:f[0],mult:typeof f[1]==="number"?f[1]:1,apOv:typeof f[1]==="string"?T(f[1]):null,
+      spOv:f[4]?S(f[4]):null,tl:!!f[3],rarity:f[2]||(i?"rare":undefined)}))});
+}
+function openPacks(){
+  const have=new Set(db.chars.map(c=>c.name.toLowerCase()));
+  $("#packBox").innerHTML=`<h2>📦 Character packs</h2><div class="small">Ready-made characters with forms, multipliers and move rarities. Characters you already have are skipped. Tiers are estimates you can edit.</div>
+    ${PACKS.map(p=>{ const n=p.chars.filter(r=>!have.has(r[0].toLowerCase())).length;
+      return `<div class="card" style="margin-top:10px"><div class="row"><div style="flex:1"><b>${esc(p.name)}</b><div class="small">${p.chars.map(r=>esc(r[0])).join(", ")}</div></div>
+      <button class="${n?"pri":""} sm" data-pack="${p.id}" style="flex:none" ${n?"":"disabled"}>${n?"Add "+n:"Added ✓"}</button></div></div>`; }).join("")}
+    <button id="packClose" style="width:100%;margin-top:6px">Close</button>`;
+  $("#packBox").querySelectorAll("[data-pack]").forEach(b=>b.onclick=()=>{
+    const p=PACKS.find(x=>x.id===b.dataset.pack); let n=0;
+    p.chars.forEach(r=>{ if(!db.chars.some(c=>c.name.toLowerCase()===r[0].toLowerCase())){ db.chars.push(packToChar(p,r)); n++; } });
+    save(); render(); openPacks(); toast(`Added ${n} ${p.name} characters`);
+  });
+  $("#packClose").onclick=()=>closeSheet("packSheet");
+  openSheet("packSheet");
+}
+
+// ================= SHARE AS IMAGE =================
+function shareCanvas(h,title,draw){
+  const W=1080, cv=document.createElement("canvas"); cv.width=W; cv.height=h;
+  const g=cv.getContext("2d");
+  const grd=g.createLinearGradient(0,0,0,h); grd.addColorStop(0,"#161a22"); grd.addColorStop(1,"#0d0f14");
+  g.fillStyle=grd; g.fillRect(0,0,W,h);
+  g.font="800 46px system-ui,sans-serif"; g.fillStyle="#e8ebf1"; g.fillText("POWER",60,90);
+  const w1=g.measureText("POWER").width; g.fillStyle="#ff4d2e"; g.fillText("SCALER",60+w1,90);
+  g.font="400 28px system-ui,sans-serif"; g.fillStyle="#8a93a6"; g.fillText(title,60,135);
+  draw(g,W);
+  g.font="400 24px system-ui,sans-serif"; g.fillStyle="#5a6275"; g.fillText("Made with Powerscaler",60,h-40);
+  const url=cv.toDataURL("image/png");
+  if(window.Android&&window.Android.shareImage){ window.Android.shareImage(url.split(",")[1],title); return; }
+  $("#shareBox").innerHTML=`<h2>Share image</h2><div class="small">Long-press the picture to save or share it.</div>
+    <img src="${url}" style="width:100%;border-radius:12px;margin-top:10px"><button id="shClose" style="width:100%;margin-top:10px">Close</button>`;
+  $("#shClose").onclick=()=>closeSheet("shareSheet"); openSheet("shareSheet");
+}
+function txt(g,t,x,y,font,col,maxW){ g.font=font; g.fillStyle=col; let s=String(t); if(maxW) while(s.length>3&&g.measureText(s).width>maxW) s=s.slice(0,-2); if(s!==String(t)) s=s.slice(0,-1)+"…"; g.fillText(s,x,y); }
+function rbar(g,x,y,w,h,frac,col){ g.fillStyle="#1e2430"; g.fillRect(x,y,w,h); g.fillStyle=col; g.fillRect(x,y,Math.max(0,Math.min(1,frac))*w,h); }
+function shareVersus(a,ea,b,eb,pa,word,rulesTxt){
+  shareCanvas(1080,"Who would win? · "+srcName(src())+" ratings",(g,W)=>{
+    txt(g,a.name,60,250,"800 56px system-ui","#4da3ff",440); txt(g,ea.form.name,60,295,"400 30px system-ui","#8a93a6",440);
+    g.textAlign="right"; txt(g,b.name,W-60,250,"800 56px system-ui","#ff4d2e",440); txt(g,eb.form.name,W-60,295,"400 30px system-ui","#8a93a6",440); g.textAlign="left";
+    g.textAlign="center"; txt(g,"VS",W/2,275,"900 60px system-ui","#ff4d2e"); g.textAlign="left";
+    const rows=[["Attack",tierName(ea.ap),tierName(eb.ap),ea.ap,eb.ap],["Speed",speedName(ea.sp),speedName(eb.sp),ea.sp,eb.sp],["Durability",tierName(ea.dur),tierName(eb.dur),ea.dur,eb.dur]];
+    rows.forEach((r,i)=>{ const y=400+i*110; g.textAlign="center"; txt(g,r[0],W/2,y,"600 30px system-ui","#8a93a6"); g.textAlign="left";
+      txt(g,r[1],60,y+45,"700 34px system-ui",r[3]>r[4]?"#3ecf8e":"#e8ebf1",440); g.textAlign="right"; txt(g,r[2],W-60,y+45,"700 34px system-ui",r[4]>r[3]?"#3ecf8e":"#e8ebf1",440); g.textAlign="left"; });
+    g.textAlign="center"; txt(g,word,W/2,800,"800 54px system-ui","#e8ebf1"); g.textAlign="left";
+    g.fillStyle="#4da3ff"; g.fillRect(60,850,(W-120)*pa/100,34); g.fillStyle="#ff4d2e"; g.fillRect(60+(W-120)*pa/100,850,(W-120)*(100-pa)/100,34);
+    txt(g,pa+"%",60,930,"700 34px system-ui","#4da3ff"); g.textAlign="right"; txt(g,(100-pa)+"%",W-60,930,"700 34px system-ui","#ff4d2e"); g.textAlign="left";
+    if(rulesTxt){ g.textAlign="center"; txt(g,rulesTxt,W/2,985,"400 26px system-ui","#8a93a6",W-120); g.textAlign="left"; }
+  });
+}
+function shareTierList(){
+  const k=src(), all=$("#allForms").checked, field=tierMode, scale=field==="sp"?SPEEDS:TIERS;
+  let entries=[]; db.chars.forEach(c=>{ if(all) formsEff(c,k).forEach(e=>entries.push({c,e})); else entries.push({c,e:peak(c,k)}); });
+  entries.sort((a,b)=>b.e[field]-a.e[field]); entries=entries.slice(0,30);
+  const groups=[]; entries.forEach(x=>{ const i=Math.floor(x.e[field]); let gr=groups[groups.length-1]; if(!gr||gr.i!==i){ gr={i,items:[]}; groups.push(gr); } gr.items.push(x); });
+  const h=Math.max(700,220+groups.length*70+entries.length*52+80);
+  shareCanvas(h,"Tier list · "+({ap:"Attack potency",sp:"Speed",dur:"Durability"})[field]+" · "+srcName(k),(g,W)=>{
+    let y=210;
+    groups.forEach(gr=>{ txt(g,scale[gr.i],60,y+30,"800 34px system-ui",field==="sp"?speedColor(gr.i+.5):tierColor(gr.i+.5)); y+=70;
+      gr.items.forEach(x=>{ txt(g,x.c.name+(all&&x.c.forms.length>1?" ("+x.e.form.name+")":""),90,y,"500 32px system-ui","#e8ebf1",W-200); y+=52; }); });
+  });
+}
+function shareOCCard(oc){
+  const effs=ocEffs(oc), pk=effs.reduce((a,b)=>b.ap>a.ap?b:a);
+  shareCanvas(1350,"My OC · "+oc.wins+"W / "+oc.losses+"L · 🏅 "+Object.keys(oc.ach).length+"/"+ACH.length,(g,W)=>{
+    txt(g,oc.name,60,250,"800 72px system-ui","#e8ebf1",W-120);
+    [["Attack",tierName(oc.ap),tierName(pk.ap),tierColor(pk.ap)],["Speed",speedName(oc.sp),speedName(pk.sp),"#e8ebf1"],["Durability",tierName(oc.dur),tierName(pk.dur),"#e8ebf1"]].forEach((r,i)=>{
+      const y=350+i*90; txt(g,r[0],60,y,"600 28px system-ui","#8a93a6"); txt(g,r[1],60,y+40,"700 34px system-ui","#e8ebf1",460);
+      if(oc.forms.length){ txt(g,"Peak: "+r[2],560,y+40,"700 34px system-ui",r[3],460); } });
+    STATS.forEach(([k,n],i)=>{ const y=660+i*56; txt(g,n,60,y+24,"500 28px system-ui","#8a93a6"); rbar(g,300,y,620,26,oc.stats[k]/10,"#ff4d2e"); txt(g,oc.stats[k],950,y+24,"700 28px system-ui","#e8ebf1"); });
+    let x=60,y=1050; txt(g,"Moves & forms",60,y-20,"600 28px system-ui","#8a93a6");
+    oc.abil.map(a=>[a,rar(oc.abilR[a.toLowerCase()])[3]]).concat(oc.forms.map(f=>["✦ "+f.name,rar(f.rarity)[3]])).slice(0,14).forEach(([n,col])=>{
+      g.font="600 28px system-ui"; const w=g.measureText(n).width+36; if(x+w>W-60){ x=60; y+=56; } if(y>1260) return;
+      g.strokeStyle=col; g.lineWidth=3; g.beginPath(); g.roundRect?g.roundRect(x,y,w,44,22):g.rect(x,y,w,44); g.stroke(); txt(g,n,x+18,y+31,"600 28px system-ui",col); x+=w+12; });
+  });
+}
+function shareTournament(rounds){
+  const champ=byId(rounds[rounds.length-1][0].w);
+  const fin=rounds[rounds.length-1][0];
+  shareCanvas(900,"Tournament · "+tour.sel.size+" fighters · "+srcName(src()),(g,W)=>{
+    g.textAlign="center"; txt(g,"🏆 CHAMPION",W/2,300,"700 40px system-ui","#ffb020"); txt(g,champ?champ.name:"?",W/2,400,"800 80px system-ui","#e8ebf1",W-120);
+    if(fin.b){ txt(g,"Final: "+(byId(fin.a)?.name||"?")+" vs "+(byId(fin.b)?.name||"?"),W/2,500,"500 34px system-ui","#8a93a6",W-120); }
+    let y=600; rounds.slice(0,-1).reverse().slice(0,2).forEach((r,i)=>{ txt(g,(i===0?"Semifinals: ":"Quarterfinals: ")+r.map(m=>byId(m.w)?.name||"?").join(" · "),W/2,y,"400 28px system-ui","#8a93a6",W-120); y+=60; });
+    g.textAlign="left";
+  });
+}
+
+// ================= AI SCAN READER =================
+const AI_KEY="powerscaler.ai";
+function aiCfg(){ try{ return JSON.parse(localStorage.getItem(AI_KEY))||{}; }catch(e){ return {}; } }
+function aiSave(c){ try{ localStorage.setItem(AI_KEY,JSON.stringify(c)); }catch(e){} }
+let aiImg=null, aiResult=null;
+const httpCbs={};
+window.__httpCb=(id,status,body)=>{ const cb=httpCbs[id]; delete httpCbs[id]; if(cb) cb(status,body); };
+function httpPost(url,headers,body){
+  return new Promise((resolve,reject)=>{
+    if(window.Android&&window.Android.httpPost){
+      const id=uid(); httpCbs[id]=(st,b)=>resolve({status:st,text:b});
+      window.Android.httpPost(id,url,JSON.stringify(headers),body);
+    } else fetch(url,{method:"POST",headers,body}).then(r=>r.text().then(t=>resolve({status:r.status,text:t}))).catch(reject);
+  });
+}
+function openAI(){
+  const cfg=aiCfg();
+  const chars=db.chars.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  $("#aiBox").innerHTML=`<h2>🤖 AI scan reader</h2>
+    <div class="small">Send a manga panel or screenshot. The AI decides if it's a real feat, a statement or hyperbole, and suggests a tier. Needs internet and your own API key.</div>
+    <details style="margin-top:10px" ${cfg.key?"":"open"}><summary class="small" style="color:var(--accent2)">⚙️ API settings ${cfg.key?"(key saved)":"(needed)"}</summary>
+      <label>Anthropic API key</label><input id="aiKey" type="password" placeholder="sk-ant-…" value="${esc(cfg.key||"")}">
+      <label>Model</label><input id="aiModel" value="${esc(cfg.model||"claude-sonnet-5-5")}">
+      <div class="small" style="margin-top:6px">Get a key at console.anthropic.com. Each scan costs a small amount on your account. The key is stored only on this phone and is not included in backups.</div>
+      <button class="sm" id="aiSaveCfg" style="margin-top:8px">Save settings</button></details>
+    <button id="aiPick" style="width:100%;margin-top:12px">🖼️ Choose picture</button><input type="file" id="aiFile" accept="image/*" style="display:none">
+    <div id="aiPrev" style="margin-top:8px">${aiImg?`<img src="${aiImg}" style="width:100%;border-radius:10px">`:""}</div>
+    <label>Who is it about? (optional)</label><select id="aiChar"><option value="">— not sure / let the AI say —</option>${chars.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select>
+    <label>Extra context (optional)</label><input id="aiCtx" placeholder="e.g. Marineford arc, said by Sengoku">
+    <button class="pri" id="aiGo" style="width:100%;margin-top:12px">🔍 Analyze</button>
+    <div id="aiOut"></div>
+    <button id="aiClose" style="width:100%;margin-top:10px">Close</button>`;
+  $("#aiSaveCfg").onclick=()=>{ aiSave({key:$("#aiKey").value.trim(),model:$("#aiModel").value.trim()||"claude-sonnet-5-5"}); toast("Settings saved"); };
+  $("#aiPick").onclick=()=>$("#aiFile").click();
+  $("#aiFile").onchange=e=>{ const f=e.target.files[0]; if(!f) return;
+    const rd=new FileReader(); rd.onload=()=>{ const im=new Image(); im.onload=()=>{
+      const M=1280, sc=Math.min(1,M/Math.max(im.width,im.height)), cv=document.createElement("canvas");
+      cv.width=Math.round(im.width*sc); cv.height=Math.round(im.height*sc); cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);
+      aiImg=cv.toDataURL("image/jpeg",0.85); $("#aiPrev").innerHTML=`<img src="${aiImg}" style="width:100%;border-radius:10px">`; };
+      im.src=rd.result; }; rd.readAsDataURL(f); e.target.value=""; };
+  $("#aiGo").onclick=runAI;
+  $("#aiClose").onclick=()=>closeSheet("aiSheet");
+  if(aiResult) showAI(aiResult);
+  openSheet("aiSheet");
+}
+async function runAI(){
+  const cfg={key:$("#aiKey").value.trim()||aiCfg().key,model:$("#aiModel").value.trim()||aiCfg().model||"claude-sonnet-5-5"};
+  if(!cfg.key){ toast("Add your API key in ⚙️ API settings first"); return; }
+  if(!aiImg){ toast("Choose a picture first"); return; }
+  aiSave(cfg);
+  const who=byId($("#aiChar").value), ctx=$("#aiCtx").value.trim();
+  const prompt=`You are an expert, fair-minded powerscaler (VS Battles Wiki style). Look at this manga/anime panel or screenshot.
+${who?`It is about: ${who.name} (${who.verse||""}).`:""}${ctx?` Context from the user: ${ctx}.`:""}
+Identify the claim or feat shown and decide whether it should count for scaling:
+- "feat": something actually shown happening
+- "statement": a claim by a reliable source (narrator, author, all-knowing character) that should be taken literally
+- "hyperbole": exaggeration, a figure of speech, fear, awe, or an unreliable speaker
+- "outlier": shown, but inconsistent with the rest of the character's showings
+Reply with ONLY a JSON object, no other text:
+{"characters":["…"],"claim":"one sentence describing the claim/feat","speaker":"who says it, or null","verdict":"feat|statement|hyperbole|outlier","confidence":0-100,
+"reasoning":"2-4 sentences explaining why","energy_tons":number or null (TNT equivalent if taken literally),"tier_if_literal":"one of: ${TIERS.join(", ")}"}`;
+  $("#aiOut").innerHTML=`<div class="calcout" style="margin-top:12px">🔍 Analyzing… this can take 10–30 seconds</div>`;
+  try{
+    const r=await httpPost("https://api.anthropic.com/v1/messages",
+      {"x-api-key":cfg.key,"anthropic-version":"2023-06-01","content-type":"application/json","anthropic-dangerous-direct-browser-access":"true"},
+      JSON.stringify({model:cfg.model,max_tokens:1200,messages:[{role:"user",content:[
+        {type:"image",source:{type:"base64",media_type:"image/jpeg",data:aiImg.split(",")[1]}},{type:"text",text:prompt}]}]}));
+    let data; try{ data=JSON.parse(r.text); }catch(e){ throw new Error("Unexpected answer from the server"); }
+    if(r.status>=400||data.error) throw new Error((data.error&&data.error.message)||("Error "+r.status));
+    const text=(data.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("");
+    const json=JSON.parse(text.slice(text.indexOf("{"),text.lastIndexOf("}")+1));
+    aiResult={...json,charId:who?who.id:""}; showAI(aiResult);
+  }catch(e){
+    $("#aiOut").innerHTML=`<div class="calcout" style="margin-top:12px;color:#ff8a7a">❌ ${esc(e.message||"Request failed")}<div class="small" style="margin-top:4px">Check your internet connection, API key and model name.</div></div>`;
+  }
+}
+function showAI(r){
+  const v=["feat","statement","hyperbole","outlier"].includes(r.verdict)?r.verdict:"statement";
+  const tierIdx=TIERS.indexOf(r.tier_if_literal), tons=+r.energy_tons>0?+r.energy_tons:null;
+  const chars=db.chars.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  const guess=r.charId||(chars.find(c=>(r.characters||[]).some(n=>n&&c.name.toLowerCase().includes(String(n).toLowerCase().split(" ")[0])))||{}).id||"";
+  $("#aiOut").innerHTML=`<div class="card" style="margin-top:12px">
+    <div class="row" style="justify-content:space-between"><span class="tag t-${v}" style="flex:none;font-size:14px">${v.toUpperCase()}</span><span class="small" style="flex:none">confidence ${esc(r.confidence)}%</span></div>
+    <div style="margin-top:8px;font-weight:600">${esc(r.claim)}</div>
+    ${r.speaker?`<div class="small">Said by: ${esc(r.speaker)}</div>`:""}
+    <div style="margin-top:8px;font-size:14px">${esc(r.reasoning)}</div>
+    <div style="margin-top:8px" class="small">If taken literally: <b style="color:${tierIdx>=0?tierColor(tierIdx+.5):"var(--text)"}">${esc(r.tier_if_literal||"?")}</b>${tons?" · "+fmtTons(tons):""}</div>
+    ${chars.length?`<label>Save as a feat for</label><div class="row"><select id="aiSaveChar">${chars.map(c=>`<option value="${c.id}" ${c.id===guess?"selected":""}>${esc(c.name)}</option>`).join("")}</select>
+      <button class="pri sm" id="aiSaveFeat" style="flex:none">Save</button></div>`:""}
+  </div>`;
+  if($("#aiSaveFeat")) $("#aiSaveFeat").onclick=()=>{
+    const c=byId($("#aiSaveChar").value); if(!c) return;
+    c.feats=c.feats||[];
+    c.feats.push({id:uid(),desc:r.claim,src:"AI scan"+(r.speaker?" · said by "+r.speaker:""),formId:c.forms[0].id,
+      tons:tons||(tierIdx>=0&&tierIdx<=ENERGY_MAX?energyOf(tierIdx+.5):null),type:v});
+    save(); toast("Saved to "+c.name+"'s feats");
+  };
+}
+
+initOCs(); save();
 go("chars");
 </script>
 </body>

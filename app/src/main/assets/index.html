@@ -189,7 +189,7 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
       <textarea id="backupBox" style="margin-top:10px;display:none" placeholder="Paste backup text here"></textarea>
       <button id="btnDoImport" class="pri" style="margin-top:8px;display:none;width:100%">Restore from pasted backup</button>
     </div>
-    <div class="small" style="text-align:center;margin:10px 0">Powerscaler 3.1 · tier energy values are approximate</div>
+    <div class="small" style="text-align:center;margin:10px 0">Powerscaler 3.2 · tier energy values are approximate</div>
   </section>
 </main>
 
@@ -1128,10 +1128,11 @@ function resolveFight(oc,opp,fid,ocFid,won,opts){
   const up=k=>{ if(oc.stats[k]<10){ oc.stats[k]++; res.statUps[k]=(res.statUps[k]||0)+1; } };
   if(won){
     oc.wins++; oc.fuseTokens++;
-    const gain=(m,t,cl)=>cl(Math.max(m,Math.min(m+0.2+Math.max(0,t-m)*0.35,t+0.3)));
+    // v3.2: slower growth — small steps, only past the enemy by a little
+    const gain=(m,t,cl)=>cl(Math.max(m,Math.min(m+0.03+Math.max(0,t-m)*0.08,t+0.1)));
     oc.ap=gain(oc.ap,oppE.ap,clampT); oc.sp=gain(oc.sp,oppE.sp,clampS); oc.dur=gain(oc.dur,oppE.dur,clampT);
     const keys=STATS.map(s=>s[0]).filter(k=>oc.stats[k]<10);
-    if(keys.length){ keys.sort((x,y)=>(opp.stats[y]-oc.stats[y])-(opp.stats[x]-oc.stats[x])); up(keys[0]); }
+    if(keys.length&&Math.random()<0.4){ keys.sort((x,y)=>(opp.stats[y]-oc.stats[y])-(opp.stats[x]-oc.stats[x])); up(keys[0]); }
     for(let i=0;i<(opts.extraStats||0);i++){ const k=STATS[Math.floor(Math.random()*STATS.length)][0]; up(k); }
     const luck=(oc.luck||1)*(opts.luckBoost||1);
     learnables(oc,opp,fid).forEach(m=>{
@@ -1151,8 +1152,8 @@ function resolveFight(oc,opp,fid,ocFid,won,opts){
   } else {
     oc.losses++;
     const lg=(m,t,d)=>Math.max(m,Math.min(m+d,t));
-    oc.ap=lg(oc.ap,oppE.ap,0.03); oc.sp=lg(oc.sp,oppE.sp,0.03); oc.dur=lg(oc.dur,oppE.dur,0.05);
-    if(Math.random()<0.15) up("exp");
+    oc.ap=lg(oc.ap,oppE.ap,0.01); oc.sp=lg(oc.sp,oppE.sp,0.01); oc.dur=lg(oc.dur,oppE.dur,0.02);
+    if(Math.random()<0.08) up("exp");
   }
   if(oc.injury>0) oc.injury--;
   oc.log.unshift({t:Date.now(),txt:(won?"🏆 Beat ":"💀 Lost to ")+res.opp+(opts.tag?" · "+opts.tag:"")+(res.learned.length?" · learned "+res.learned.map(m=>m.name).join(", "):"")});
@@ -1182,18 +1183,18 @@ function bestBeaten(oc){ return Math.max(oc.bestAp||0.5,0.5); }
 function doTrain(oc,key){
   oc.trains++; if(oc.trains>=25) award(oc,"train");
   let msg;
-  if(Math.random()<0.12){ oc.injury=3; msg="🤕 You got injured while training! You're weaker for your next 3 fights."; }
+  if(Math.random()<0.15){ oc.injury=3; msg="🤕 You got injured while training! You're weaker for your next 3 fights."; }
   else if(key==="ap"||key==="sp"||key==="dur"){
     const cap = key==="sp" ? Math.max(oc.bestSp||0.5,oc.sp) + 0.5 : bestBeaten(oc)+0.5;
     if(oc[key]>=cap){ msg="You've hit your limit. Beat stronger enemies to train higher."; }
-    else { const cl=key==="sp"?clampS:clampT; const before=oc[key]; oc[key]=cl(Math.min(cap,oc[key]+0.12));
+    else { const cl=key==="sp"?clampS:clampT; const before=oc[key]; oc[key]=cl(Math.min(cap,oc[key]+0.05));
       const nm=key==="sp"?speedName:tierName;
       msg=Math.floor(before)!==Math.floor(oc[key])?`New tier! ${nm(before)} → ${nm(oc[key])}`:"You feel a bit stronger.";
       checkTierAch(oc); }
   } else {
     const v=oc.stats[key];
     if(v>=10) msg="Already maxed out!";
-    else if(Math.random()<Math.max(0.1,0.65-v*0.06)){ oc.stats[key]++; msg=`Success! ${Object.fromEntries(STATS)[key]} ${v} → ${v+1}`; }
+    else if(Math.random()<Math.max(0.05,0.5-v*0.05)){ oc.stats[key]++; msg=`Success! ${Object.fromEntries(STATS)[key]} ${v} → ${v+1}`; }
     else msg="Training didn't pay off this time.";
   }
   oc.log.unshift({t:Date.now(),txt:"🏋️ Trained "+(TRAIN.find(t=>t[0]===key)||[0,key])[1]+": "+msg}); oc.log=oc.log.slice(0,40);
@@ -1330,7 +1331,7 @@ function finishFight(oc,opp,fid,ocFid,won,ctx){
   if(ctx&&ctx.arena!=null){
     opts.tag="Arena stage "+(ctx.arena+1)+(ctx.boss?" (BOSS)":"");
     if(ctx.boss){ opts.luckBoost=10; opts.extraStats=won?2:0; opts.bonusText=won?"Boss reward: ×10 learn chance and +2 stats":""; }
-    else if(won){ opts.extraStats=1; opts.bonusText="Arena reward: +1 stat"; }
+    else if(won&&Math.random()<0.5){ opts.extraStats=1; opts.bonusText="Arena reward: +1 stat"; }
   }
   const oppE=effFor(opp,fid);
   const res=resolveFight(oc,opp,fid,ocFid,won,opts);
@@ -1504,7 +1505,7 @@ function panelArena(oc){
   if(!total){ $("#ocPanel").innerHTML=`<div class="empty">No opponents yet.</div>`; return; }
   const cur=stages[at];
   let html=`<div class="card"><b>🏟️ Arena ladder</b>
-    <div class="small" style="margin:4px 0 10px">${total} stages from weakest to strongest. Every 5th stage is a boss. Each win gives +1 stat; bosses give +2 stats and ×10 learn chance.</div>
+    <div class="small" style="margin:4px 0 10px">${total} stages from weakest to strongest. Every 5th stage is a boss. Each win has a 50% chance of +1 stat; bosses give +2 stats and ×10 learn chance.</div>
     <div class="bar" style="height:10px"><i style="width:${at/total*100}%;background:var(--accent2)"></i></div>
     <div class="small" style="margin-top:4px">Stage ${Math.min(at+1,total)} / ${total}</div>`;
   if(at>=total) html+=`<div class="champ"><div class="small">🏆 ARENA COMPLETE</div><div class="big">${esc(oc.name)} is the champion!</div></div>
@@ -1526,38 +1527,79 @@ function panelArena(oc){
 }
 function panelTrain(oc){
   $("#ocPanel").innerHTML=`<div class="card"><b>🏋️ Training</b>
-    <div class="small" style="margin:4px 0 10px">Train instead of fighting. Power, Speed and Toughness can only go about half a tier past the strongest enemy you've beaten. Stats get harder to raise the higher they are. 12% chance to get injured (weaker for 3 fights).</div>
+    <div class="small" style="margin:4px 0 10px">Train instead of fighting. Power, Speed and Toughness can only go about half a tier past the strongest enemy you've beaten. Stats get harder to raise the higher they are. 15% chance to get injured (weaker for 3 fights).</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${TRAIN.map(t=>`<button data-tr="${t[0]}">${t[1]}${t[0].length<=3&&["ap","sp","dur"].includes(t[0])?"":` <span class="small">${oc.stats[t[0]]}/10</span>`}</button>`).join("")}</div>
     <div class="small" id="trMsg" style="margin-top:10px;min-height:18px"></div></div>`;
   $("#ocPanel").querySelectorAll("[data-tr]").forEach(b=>b.onclick=()=>{ const m=doTrain(oc,b.dataset.tr); save(); renderOC(); $("#trMsg").textContent=m; });
 }
+let fuseMode="moves";
+function fuseFormsResult(f1,f2){
+  // multipliers ADD: Sage Mode ×10 + Super Saiyan ×50 = ×60 (over base)
+  const r1=f1.ratio, r2=f2.ratio;
+  const out={name:"",from:"Fusion",tl:!!(f1.tl||f2.tl),after:null};
+  if(r1&&r2){ out.ratio=r1+r2; out.spRatio=Math.sqrt(out.ratio); }
+  else { out.ratio=null; out.spRatio=null; out.dAp=(f1.dAp||0)+(f2.dAp||0); out.dSp=(f1.dSp||0)+(f2.dSp||0); }
+  return out;
+}
+const fmtX=r=>r>=1e9?"×"+r.toExponential(1).replace("e+","×10^"):"×"+Number(r.toPrecision(3)).toLocaleString();
 function panelFuse(oc){
-  const ab=oc.abil;
-  $("#ocPanel").innerHTML=`<div class="card"><b>🧪 Move fusion</b>
-    <div class="small" style="margin:4px 0 10px">Fuse two moves you know into a new one, one rarity higher. Each win gives 1 fusion token. Rarer results are harder to pull off.</div>
+  const isForms=fuseMode==="forms";
+  const list=isForms?oc.forms.map(f=>f.name+" ("+f.from+")"):oc.abil;
+  const cost=isForms?3:1;
+  $("#ocPanel").innerHTML=`<div class="card"><b>🧪 Fusion lab</b>
+    <div class="seg" id="fuMode" style="margin-top:8px"><button data-m="moves" class="${isForms?"":"on"}">⚡ Moves</button><button data-m="forms" class="${isForms?"on":""}">✨ Forms</button></div>
+    <div class="small" style="margin:4px 0 10px">${isForms
+      ?"Fuse two forms into one. Their multipliers <b>add up</b> (Sage Mode ×10 + Super Saiyan ×50 = ×60). Costs 3 tokens."
+      :"Fuse two moves into a new one, one rarity higher. Costs 1 token."}
+      Both ingredients are <b>used up</b> on success — learn them again from enemies to get them back. On failure you keep them but lose the tokens. Each win gives 1 token.</div>
     <div>Tokens: <b>${oc.fuseTokens}</b></div>
-    ${ab.length<2?`<div class="empty">Learn at least 2 moves first.</div>`:`
-    <div class="row"><div><label>Move 1</label><select id="fu1">${ab.map((a,i)=>`<option value="${i}">${esc(a)}</option>`).join("")}</select></div>
-      <div><label>Move 2</label><select id="fu2">${ab.map((a,i)=>`<option value="${i}" ${i===1?"selected":""}>${esc(a)}</option>`).join("")}</select></div></div>
-    <label>Name of the new move</label><input id="fuName" placeholder="e.g. Fire Rasengan">
+    ${list.length<2?`<div class="empty">Learn at least 2 ${isForms?"forms":"moves"} first.</div>`:`
+    <div class="row"><div><label>${isForms?"Form":"Move"} 1</label><select id="fu1">${list.map((a,i)=>`<option value="${i}">${esc(a)}</option>`).join("")}</select></div>
+      <div><label>${isForms?"Form":"Move"} 2</label><select id="fu2">${list.map((a,i)=>`<option value="${i}" ${i===1?"selected":""}>${esc(a)}</option>`).join("")}</select></div></div>
+    <label>Name of the new ${isForms?"form":"move"}</label><input id="fuName" placeholder="${isForms?"e.g. Super Sage Mode":"e.g. Fire Rasengan"}">
     <div id="fuInfo" class="calcout"></div>
-    <button class="pri" id="fuGo" style="width:100%;margin-top:10px" ${oc.fuseTokens<1?"disabled style='opacity:.5;width:100%;margin-top:10px'":""}>🧪 Fuse (1 token)</button>`}
+    <button class="pri" id="fuGo" style="width:100%;margin-top:10px" ${oc.fuseTokens<cost?"disabled":""}>🧪 Fuse (${cost} token${cost>1?"s":""})</button>`}
   </div>`;
-  if(ab.length<2) return;
-  const info=()=>{ const a=ab[+$("#fu1").value], b=ab[+$("#fu2").value];
-    if(a===b){ $("#fuInfo").innerHTML="Pick two different moves"; return null; }
-    const rk=fuseResultRarity(oc,a,b), r=rar(rk);
-    $("#fuInfo").innerHTML=`Result: <b style="color:${r[3]}">${r[1]}</b> · success chance ${Math.round(FUSE_CHANCE[rk]*100)}%`;
-    return {a,b,rk}; };
+  document.querySelectorAll("#fuMode button").forEach(b=>b.onclick=()=>{ fuseMode=b.dataset.m; renderOC(); });
+  if(list.length<2) return;
+  const ri=k=>RARITY.findIndex(r=>r[0]===(k||"rare"));
+  const info=()=>{
+    const i1=+$("#fu1").value, i2=+$("#fu2").value;
+    if(i1===i2){ $("#fuInfo").innerHTML="Pick two different "+(isForms?"forms":"moves"); return null; }
+    let rk, extra="";
+    if(isForms){
+      const f1=oc.forms[i1], f2=oc.forms[i2];
+      rk=RARITY[Math.min(5,Math.max(ri(f1.rarity),ri(f2.rarity))+1)][0];
+      const r=fuseFormsResult(f1,f2), base=ocEffs(oc)[0];
+      const ap=r.ratio?boostAP(base.ap,r.ratio):clampT(base.ap+r.dAp);
+      extra=`<div style="margin-top:4px">${r.ratio?`${fmtX(f1.ratio)} + ${fmtX(f2.ratio)} = <b>${fmtX(r.ratio)}</b> over base`:"Tier jumps added together"} → <b style="color:${tierColor(ap)}">${esc(tierName(ap))}</b>${r.tl?" ⏱":""}</div>`;
+    } else rk=fuseResultRarity(oc,oc.abil[i1],oc.abil[i2]);
+    const r=rar(rk);
+    $("#fuInfo").innerHTML=`Result: <b style="color:${r[3]}">${r[1]}</b> · success chance ${Math.round(FUSE_CHANCE[rk]*100)}%${extra}`;
+    return {i1,i2,rk}; };
   $("#fu1").onchange=info; $("#fu2").onchange=info; info();
   $("#fuGo").onclick=()=>{
-    const x=info(); if(!x||oc.fuseTokens<1) return;
-    const name=($("#fuName").value.trim())||`${x.a} × ${x.b}`;
-    if(oc.abil.some(m=>m.toLowerCase()===name.toLowerCase())){ toast("You already know a move with that name"); return; }
-    oc.fuseTokens--;
-    if(Math.random()<FUSE_CHANCE[x.rk]){ oc.abil.push(name); oc.abilR[name.toLowerCase()]=x.rk; award(oc,"fuse");
-      oc.log.unshift({t:Date.now(),txt:`🧪 Fused ${x.a} + ${x.b} into ${name} (${rar(x.rk)[1]})`}); toast(`🧪 Success! You created ${name}`); }
-    else { oc.log.unshift({t:Date.now(),txt:`🧪 Fusion of ${x.a} + ${x.b} failed`}); toast("💨 The fusion failed…"); }
+    const x=info(); if(!x||oc.fuseTokens<cost) return;
+    const n1=isForms?oc.forms[x.i1].name:oc.abil[x.i1], n2=isForms?oc.forms[x.i2].name:oc.abil[x.i2];
+    const name=($("#fuName").value.trim())||`${n1} × ${n2}`;
+    const taken=isForms?oc.forms.some(f=>f.name.toLowerCase()===name.toLowerCase()):oc.abil.some(m=>m.toLowerCase()===name.toLowerCase());
+    if(taken){ toast("You already have one with that name"); return; }
+    oc.fuseTokens-=cost;
+    if(Math.random()<FUSE_CHANCE[x.rk]){
+      if(isForms){
+        const f1=oc.forms[x.i1], f2=oc.forms[x.i2];
+        const nf={...fuseFormsResult(f1,f2),name,rarity:x.rk};
+        oc.forms=oc.forms.filter((_,i)=>i!==x.i1&&i!==x.i2);   // ingredients are used up
+        oc.forms.push(nf);
+      } else {
+        [n1,n2].forEach(n=>{ delete oc.abilR[n.toLowerCase()]; });
+        oc.abil=oc.abil.filter((_,i)=>i!==x.i1&&i!==x.i2);       // ingredients are used up
+        oc.abil.push(name); oc.abilR[name.toLowerCase()]=x.rk;
+      }
+      ocSel.ocForm=null; award(oc,"fuse");
+      oc.log.unshift({t:Date.now(),txt:`🧪 Fused ${n1} + ${n2} into ${name} (${rar(x.rk)[1]}) — ingredients used up`});
+      toast(`🧪 Success! You created ${name}`);
+    } else { oc.log.unshift({t:Date.now(),txt:`🧪 Fusion of ${n1} + ${n2} failed`}); toast("💨 The fusion failed… you keep both, but lose the tokens"); }
     save(); renderOC();
   };
 }

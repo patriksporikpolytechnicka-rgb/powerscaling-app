@@ -20,6 +20,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Stamp build number
+        shell: bash
+        run: sed -i "s/__APP_BUILD__/${{ github.run_number }}/" app/src/main/assets/index.html
       - name: Build APK
         run: gradle assembleRelease --no-daemon
       - run: cp app/build/outputs/apk/release/app-release.apk Powerscaler.apk
@@ -41,6 +44,9 @@ jobs:
       - name: Copy the app page
         shell: bash
         run: mkdir -p app && cp ../app/src/main/assets/index.html app/index.html
+      - name: Stamp build number
+        shell: bash
+        run: sed -i "s/__APP_BUILD__/${{ github.run_number }}/" app/index.html
       - run: npm install --no-audit --no-fund
       - name: Build Windows app
         run: npm run dist
@@ -70,4 +76,5 @@ jobs:
             out/Powerscaler.apk
             out/Powerscaler-Setup.exe
             out/Powerscaler-Portable.exe
+          body: ${{ github.event.head_commit.message }}
           make_latest: true

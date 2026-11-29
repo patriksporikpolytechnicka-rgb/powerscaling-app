@@ -119,6 +119,11 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
   <select id="srcSel"></select>
 </header>
 
+<div id="updBar" style="display:none;position:sticky;top:62px;z-index:4;margin:8px 14px 0;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,#13351f,#161a22);border:1px solid #1f5a35;align-items:center;gap:10px">
+  <div style="flex:1;font-size:14px">🔄 <b>New version available</b><div class="small" id="updText"></div></div>
+  <button class="pri sm" id="updBtn" style="flex:none">Update</button>
+  <button class="sm" id="updX" style="flex:none;padding:6px 9px">✕</button>
+</div>
 <main>
   <section class="view on" id="v-chars">
     <div class="row" style="margin-bottom:10px"><input id="search" placeholder="Search name, verse, ability, form…"><button id="btnPacks" style="flex:none">📦 Packs</button></div>
@@ -175,6 +180,11 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
   <section class="view" id="v-hist">
     <div id="histList"></div>
     <div class="card" style="margin-top:16px">
+      <b>🔄 Updates</b>
+      <div class="small" style="margin:4px 0 10px" id="updInfo"></div>
+      <button id="btnCheckUpd" style="width:100%">Check for updates</button>
+    </div>
+    <div class="card" style="margin-top:10px">
       <b>🤖 AI scan reader</b>
       <div class="small" style="margin:4px 0 10px">Send a manga panel: is it a feat, a statement or hyperbole? Needs internet and an API key.</div>
       <button class="pri" id="btnAI" style="width:100%">Open AI scan reader</button>
@@ -189,7 +199,7 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
       <textarea id="backupBox" style="margin-top:10px;display:none" placeholder="Paste backup text here"></textarea>
       <button id="btnDoImport" class="pri" style="margin-top:8px;display:none;width:100%">Restore from pasted backup</button>
     </div>
-    <div class="small" style="text-align:center;margin:10px 0">Powerscaler 3.2 · tier energy values are approximate</div>
+    <div class="small" style="text-align:center;margin:10px 0">Powerscaler 3.3 · tier energy values are approximate</div>
   </section>
 </main>
 
@@ -1912,6 +1922,58 @@ function showAI(r){
     save(); toast("Saved to "+c.name+"'s feats");
   };
 }
+
+// ================= UPDATES =================
+const APP_BUILD = parseInt("__APP_BUILD__") || 0;   // filled in by the GitHub build
+const REPO = "patriksporikpolytechnicka-rgb/powerscaling-app";
+let updateInfo = null;
+function httpGet(url,headers){
+  headers=headers||{};
+  return new Promise((resolve,reject)=>{
+    if(window.Desktop) window.Desktop.httpGet(url,headers).then(resolve).catch(reject);
+    else if(window.Android&&window.Android.httpGet){ const id=uid(); httpCbs[id]=(st,b)=>resolve({status:st,text:b}); window.Android.httpGet(id,url,JSON.stringify(headers)); }
+    else fetch(url,{headers}).then(r=>r.text().then(t=>resolve({status:r.status,text:t}))).catch(reject);
+  });
+}
+function platform(){ return window.Desktop?"windows":(window.Android?"android":"web"); }
+function updInfoText(){
+  const el=$("#updInfo"); if(!el) return;
+  el.innerHTML=`You have build <b>${APP_BUILD||"dev"}</b>.`+(updateInfo?` Build <b>${updateInfo.n}</b> is available.`:"");
+}
+async function checkUpdate(manual){
+  if(!APP_BUILD){ if(manual) toast("This is a test version — updates are off"); return; }
+  try{
+    const r=await httpGet(`https://api.github.com/repos/${REPO}/releases/latest`,{"Accept":"application/vnd.github+json","User-Agent":"Powerscaler"});
+    const d=JSON.parse(r.text), n=parseInt(String(d.tag_name||"").replace(/\D/g,""))||0;
+    const asset=name=>((d.assets||[]).find(a=>a.name===name)||{}).browser_download_url;
+    if(n>APP_BUILD){
+      updateInfo={n,apk:asset("Powerscaler.apk"),setup:asset("Powerscaler-Setup.exe"),page:d.html_url,notes:(d.body||"").split("\n")[0]};
+      $("#updText").textContent="Build "+n+(updateInfo.notes?" · "+updateInfo.notes:"");
+      $("#updBar").style.display="flex";
+      if(manual) toast("New version found!");
+    } else if(manual) toast("You have the latest version ✓");
+  }catch(e){ if(manual) toast("Couldn't check for updates — are you online?"); }
+  updInfoText();
+}
+async function doUpdate(){
+  if(!updateInfo) return;
+  const p=platform();
+  if(p==="android"&&updateInfo.apk){ window.Android.installUpdate(updateInfo.apk); return; }
+  if(p==="windows"){
+    if(await window.Desktop.isPortable()){ toast("Portable version: download the new .exe from the page that opens"); window.Desktop.installUpdate("",updateInfo.page); return; }
+    toast("Downloading update… the app will restart by itself");
+    $("#updBtn").disabled=true; $("#updBtn").textContent="Updating…";
+    try{ await window.Desktop.installUpdate(updateInfo.setup,updateInfo.page); }
+    catch(e){ toast("Update failed — try again later"); $("#updBtn").disabled=false; $("#updBtn").textContent="Update"; }
+    return;
+  }
+  window.open(updateInfo.page,"_blank");
+}
+$("#updBtn").onclick=doUpdate;
+$("#updX").onclick=()=>{ $("#updBar").style.display="none"; };
+$("#btnCheckUpd").onclick=()=>checkUpdate(true);
+updInfoText();
+setTimeout(()=>checkUpdate(false),1500);
 
 initOCs(); save();
 go("chars");

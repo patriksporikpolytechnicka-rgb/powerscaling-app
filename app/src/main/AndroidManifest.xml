@@ -3,6 +3,8 @@
 
     <!-- Only used by the AI scan reader -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- In-app "Update" button -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Saving shared images on Android 9 and older -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 

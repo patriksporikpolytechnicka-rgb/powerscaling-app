@@ -1,6 +1,12 @@
 package com.powerscaler.app;
 
 import android.app.Activity;
+import android.app.DownloadManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.IntentFilter;
+import android.os.Environment;
+import android.provider.Settings;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -105,14 +111,67 @@ public class MainActivity extends Activity {
 
         /** POST a request in the background; the answer comes back via window.__httpCb(id, status, body). */
         @JavascriptInterface
+        public void httpGet(final String id, final String url, final String headersJson) {
+            doRequest(id, "GET", url, headersJson, null);
+        }
+
+        @JavascriptInterface
         public void httpPost(final String id, final String url, final String headersJson, final String body) {
+            doRequest(id, "POST", url, headersJson, body);
+        }
+
+        /** Download the new APK and open Android's installer (data is kept: same signing key). */
+        @JavascriptInterface
+        public void installUpdate(final String url) {
+            runOnUiThread(() -> {
+                try {
+                    if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                        startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+                        Toast.makeText(MainActivity.this, "Allow Powerscaler to install updates, then tap Update again", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    final DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                    DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
+                    req.setTitle("Powerscaler update");
+                    req.setMimeType("application/vnd.android.package-archive");
+                    req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                    req.setDestinationInExternalFilesDir(MainActivity.this, Environment.DIRECTORY_DOWNLOADS, "Powerscaler-update-" + System.currentTimeMillis() + ".apk");
+                    final long dlId = dm.enqueue(req);
+                    BroadcastReceiver done = new BroadcastReceiver() {
+                        @Override
+                        public void onReceive(Context c, Intent i) {
+                            if (i.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1) != dlId) return;
+                            try { unregisterReceiver(this); } catch (Exception ignored) { }
+                            Uri apk = dm.getUriForDownloadedFile(dlId);
+                            if (apk == null) {
+                                Toast.makeText(MainActivity.this, "Update download failed", Toast.LENGTH_LONG).show();
+                                return;
+                            }
+                            Intent install = new Intent(Intent.ACTION_VIEW);
+                            install.setDataAndType(apk, "application/vnd.android.package-archive");
+                            install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                            startActivity(install);
+                        }
+                    };
+                    IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+                    if (Build.VERSION.SDK_INT >= 33) registerReceiver(done, filter, Context.RECEIVER_EXPORTED);
+                    else registerReceiver(done, filter);
+                    Toast.makeText(MainActivity.this, "Downloading update…", Toast.LENGTH_SHORT).show();
+                } catch (Exception e) {
+                    // fall back to the browser
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                }
+            });
+        }
+
+        private void doRequest(final String id, final String method, final String url, final String headersJson, final String body) {
             new Thread(() -> {
                 int code = 0;
                 String resp;
                 try {
                     HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-                    c.setRequestMethod("POST");
-                    c.setDoOutput(true);
+                    c.setRequestMethod(method);
+                    if (body != null) c.setDoOutput(true);
                     c.setConnectTimeout(20000);
                     c.setReadTimeout(120000);
                     JSONObject h = new JSONObject(headersJson);
@@ -121,9 +180,11 @@ public class MainActivity extends Activity {
                         String k = keys.next();
                         c.setRequestProperty(k, h.getString(k));
                     }
-                    OutputStream os = c.getOutputStream();
-                    os.write(body.getBytes(StandardCharsets.UTF_8));
-                    os.close();
+                    if (body != null) {
+                        OutputStream os = c.getOutputStream();
+                        os.write(body.getBytes(StandardCharsets.UTF_8));
+                        os.close();
+                    }
                     code = c.getResponseCode();
                     InputStream is = code >= 400 ? c.getErrorStream() : c.getInputStream();
                     ByteArrayOutputStream bo = new ByteArrayOutputStream();

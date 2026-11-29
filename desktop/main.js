@@ -1,6 +1,7 @@
 // Powerscaler for Windows: shows the same app as the Android version in a desktop window.
 const { app, BrowserWindow, ipcMain, dialog, shell, net, Menu } = require("electron");
 const path = require("path");
+const { spawn } = require("child_process");
 const fs = require("fs");
 
 let win;
@@ -41,6 +42,29 @@ ipcMain.handle("httpPost", async (_e, { url, headers, body }) => {
   } catch (err) {
     return { status: 0, text: JSON.stringify({ error: { message: String(err && err.message || err) } }) };
   }
+});
+
+ipcMain.handle("httpGet", async (_e, { url, headers }) => {
+  try {
+    const r = await net.fetch(url, { headers });
+    return { status: r.status, text: await r.text() };
+  } catch (err) {
+    return { status: 0, text: JSON.stringify({ error: { message: String(err && err.message || err) } }) };
+  }
+});
+
+// Update button: download the new installer, install silently over this version, reopen the app.
+// The portable .exe can't replace itself, so it opens the download page instead.
+ipcMain.handle("isPortable", () => !!process.env.PORTABLE_EXECUTABLE_FILE);
+ipcMain.handle("installUpdate", async (_e, { setupUrl, pageUrl }) => {
+  if (process.env.PORTABLE_EXECUTABLE_FILE) { shell.openExternal(pageUrl); return "portable"; }
+  const r = await net.fetch(setupUrl);
+  if (!r.ok) throw new Error("Download failed (" + r.status + ")");
+  const file = path.join(app.getPath("temp"), "Powerscaler-Setup-" + Date.now() + ".exe");
+  fs.writeFileSync(file, Buffer.from(await r.arrayBuffer()));
+  spawn(file, ["/S", "--force-run"], { detached: true, stdio: "ignore" }).unref();
+  setTimeout(() => app.quit(), 500);
+  return "ok";
 });
 
 // Share as image: save the PNG where the user chooses, then show it in Explorer

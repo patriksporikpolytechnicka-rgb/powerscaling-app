@@ -185,6 +185,11 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
       <button id="btnCheckUpd" style="width:100%">Check for updates</button>
     </div>
     <div class="card" style="margin-top:10px">
+      <b>🌐 VS Battles Wiki import</b>
+      <div class="small" style="margin:4px 0 10px">Look up every character on the VS Battles Wiki and fill in their VS Battles rating. You review the matches before anything is saved. Needs internet.</div>
+      <button id="btnVSBAll" style="width:100%">Import for all characters</button>
+    </div>
+    <div class="card" style="margin-top:10px">
       <b>🤖 AI scan reader</b>
       <div class="small" style="margin:4px 0 10px">Send a manga panel: is it a feat, a statement or hyperbole? Needs internet and an API key.</div>
       <button class="pri" id="btnAI" style="width:100%">Open AI scan reader</button>
@@ -199,7 +204,7 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
       <textarea id="backupBox" style="margin-top:10px;display:none" placeholder="Paste backup text here"></textarea>
       <button id="btnDoImport" class="pri" style="margin-top:8px;display:none;width:100%">Restore from pasted backup</button>
     </div>
-    <div class="small" style="text-align:center;margin:10px 0">Powerscaler 3.4 · tier energy values are approximate</div>
+    <div class="small" style="text-align:center;margin:10px 0">Powerscaler 3.5 · tier energy values are approximate</div>
   </section>
 </main>
 
@@ -290,6 +295,7 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
 <div class="sheet" id="chainSheet"><div class="box" id="chBox"></div></div>
 <div class="sheet" id="packSheet"><div class="box" id="packBox"></div></div>
 <div class="sheet" id="shareSheet"><div class="box" id="shareBox"></div></div>
+<div class="sheet" id="vsbSheet"><div class="box" id="vsbBox"></div></div>
 <div class="sheet" id="aiSheet"><div class="box" id="aiBox"></div></div>
 
 <div class="sheet" id="recSheet"><div class="box">
@@ -416,8 +422,7 @@ function seedNaruto(){
   return newChar({name:"Naruto Uzumaki",verse:"Naruto",
     stats:{str:8,iq:6,hax:8,stam:10,skill:8,exp:9},
     ratings:{own:{tier:T("5-C Moon"),speed:S("Massively Hypersonic"),dur:T("5-C Moon")},
-             vsb:{tier:T("7-B City"),speed:S("Hypersonic"),dur:T("7-B City")},
-             db:{tier:T("6-A Continent"),speed:S("Massively Hypersonic"),dur:T("6-A Continent")}},
+             vsb:null,db:null},
     forms,
     abil:"Shadow Clones, Rasengan, Rasenshuriken, Sage Mode, Truth-Seeking Balls, Sensing, Lifespan drain (Baryon)",
     notes:"Example entry. Each multiplier stacks on the form before it (Sage x10, KCM x5 = x50 over base). Baryon Mode has a short time limit.",
@@ -505,7 +510,7 @@ function fixExampleNaruto3(d){
   const f=c&&c.forms.find(x=>x.name==="Six Paths Sage Mode");
   if(f&&(f.apOv==null||f.apOv==="")) f.apOv=T("4-B Solar System");
 }
-let db=load(); fixExampleNaruto(db); fixExampleNaruto2(db); fixExampleNaruto3(db); applyExampleRarity(db); save();
+let db=load(); fixExampleNaruto(db); fixExampleNaruto2(db); fixExampleNaruto3(db); applyExampleRarity(db); fixExampleNaruto4(db); save();
 function save(){ try{ if(typeof resolveChains==="function") resolveChains(); localStorage.setItem(KEY,JSON.stringify(db)); }catch(e){ toast("Could not save — storage full? Try smaller pictures."); } }
 const byId=id=>db.chars.find(c=>c.id===id);
 const src=()=>db.settings.src||"own";
@@ -609,6 +614,8 @@ function renderTiers(){
   let entries=[];
   db.chars.forEach(c=>{ if(all) formsEff(c,k).forEach(e=>entries.push({c,e})); else entries.push({c,e:peak(c,k)}); });
   const scale = tierMode==="sp"?SPEEDS:TIERS, field=tierMode;
+  const unrated = k!=="own" ? entries.filter(x=>x.e.fallback) : [];
+  if(k!=="own") entries=entries.filter(x=>!x.e.fallback);
   let html="";
   for(let i=scale.length-1;i>=0;i--){
     const g=entries.filter(x=>Math.floor(x.e[field])===i).sort((a,b)=>b.e[field]-a.e[field]||b.e.ap-a.e.ap);
@@ -616,6 +623,8 @@ function renderTiers(){
     const col = tierMode==="sp"?speedColor(i+.5):tierColor(i+.5);
     html+=`<div class="tiergroup"><h3><span style="color:${col}">${esc(scale[i])}</span><small>${g.length}</small></h3>${g.map(x=>charCard(x.c,x.e)).join("")}</div>`;
   }
+  if(unrated.length) html+=`<div class="tiergroup" style="opacity:.75"><h3><span style="color:var(--dim)">Not rated in ${esc(srcName(k))} — shown with Mine</span><small>${unrated.length}</small></h3>
+    <div class="small" style="margin:-4px 0 8px">Open a profile → 🌐 Import from VS Battles, or add the rating by hand.</div>${unrated.map(x=>charCard(x.c,x.e)).join("")}</div>`;
   const el=$("#tierList");
   el.innerHTML=html||`<div class="empty">Add characters to build your tier list.</div>`;
   bindCards(el);
@@ -641,7 +650,9 @@ function showDetail(id){
     <div class="char" style="margin-bottom:10px">${avatar(c,60)}
       <div class="info"><h2 style="margin:0">${esc(c.name)}</h2><div class="verse">${esc(c.verse||"Unknown verse")} · ${wins}W / ${fights-wins}L</div></div></div>
     <div class="card"><div class="small" style="margin-bottom:4px">Ratings</div>
-      <table class="ft"><tr><th>Source</th><th>Base</th><th>Peak</th></tr>${ratingRows}</table></div>
+      <table class="ft"><tr><th>Source</th><th>Base</th><th>Peak</th></tr>${ratingRows}</table>
+      ${c.vsbSource?`<div class="small" style="margin-top:6px">VS Battles: <a href="${vsbUrl(c.vsbSource.page)}" target="_blank" style="color:var(--blue)">${esc(c.vsbSource.page)}</a> · ${esc(c.vsbSource.key)} · ${new Date(c.vsbSource.date).toLocaleDateString()}</div>`:""}
+      <button class="sm" id="dVSB" style="margin-top:8px;width:100%">🌐 Import from VS Battles</button></div>
     <div class="card"><div class="small" style="margin-bottom:4px">Forms · ${esc(srcName(k))}${effs[0].fallback?" (no rating, using Mine)":""}</div>
       <table class="ft"><tr><th>Form</th><th>Attack potency</th><th>Speed</th></tr>${formRows}</table>
       <div class="small" style="margin-top:6px">⏱ = time-limited form. Durability follows attack potency.</div></div>
@@ -664,6 +675,7 @@ function showDetail(id){
   $("#dVs").onclick=()=>{ closeSheet("detailSheet"); vs.a=id; vs.af=null; if(vs.b===id) vs.b=null; vsMode="1v1"; go("vs"); };
   $("#dAddFeat").onclick=()=>openFeat(id);
   $("#dAddChain").onclick=()=>openChain(id);
+  $("#dVSB").onclick=()=>openVSB(id);
   $("#detailBox").querySelectorAll("[data-delchain]").forEach(b=>b.onclick=()=>{
     c.chains=(c.chains||[]).filter(l=>l.id!==b.dataset.delchain); save(); showDetail(id); render(); });
   $("#detailBox").querySelectorAll("[data-delfeat]").forEach(b=>b.onclick=()=>{
@@ -892,6 +904,7 @@ function renderVs(){
       <div class="small">Calculated verdict · ${esc(srcName(src()))}${ruleTxt?" · "+esc(ruleTxt):""}</div>
       <div class="big">${fav?esc(fav.name)+" — "+word:"Too close to call"}</div>
       <div class="small">${esc(a.name)} ${pa}% · ${pb}% ${esc(b.name)}</div>
+      ${(()=>{ const fb=[[a,ea],[b,eb]].filter(([c,e])=>e.fallback).map(([c])=>c.name); return fb.length?`<div class="small" style="color:var(--accent2);margin-top:6px">⚠️ No ${esc(srcName(src()))} rating for ${esc(fb.join(" & "))} — using Mine, so this comparison is mixed</div>`:""; })()}
       <div class="meter"><i style="width:${pa}%;background:var(--blue)"></i><i style="width:${pb}%;background:var(--accent)"></i></div>
     </div>
     ${past.length?`<div class="small" style="margin-top:10px;text-align:center">Your past rulings: ${esc(a.name)} ${past.filter(x=>x.winner===a.id).length} – ${past.filter(x=>x.winner===b.id).length} ${esc(b.name)}</div>`:""}
@@ -998,6 +1011,7 @@ function renderHist(){
 
 // ================= BACKUP =================
 $("#btnAI").onclick=()=>openAI();
+$("#btnVSBAll").onclick=()=>openVSBBulk();
 $("#btnExport").onclick=()=>{
   const txt=JSON.stringify(db), box=$("#backupBox");
   box.style.display="block"; box.value=txt; box.select();
@@ -1882,6 +1896,173 @@ function makeWish(oc){
     $("#wishOk").onclick=()=>{ closeSheet("ocSheet"); renderOC(); };
   });
   openSheet("ocSheet");
+}
+
+// ================= VS BATTLES WIKI IMPORT =================
+// Reads Tier / Speed / Durability from a VS Battles Wiki page (Fandom's public API). Data © VS Battles Wiki, CC-BY-SA.
+const VSB_API="https://vsbattles.fandom.com/api.php";
+const VSB_HEAD={"User-Agent":"Powerscaler/3.5 (fan app; powerscaling tier lists)","Accept":"application/json"};
+// level names used in Attack Potency / Durability lines → our tier index
+const VSB_LEVELS=[
+ ["Below Average Human level","10-C"],["Human level","10-B"],["Athlete level","10-A"],["Street level","9-C"],["Wall level","9-B"],
+ ["Room level","9-A"],["Small Building level","9-A"],["Large Building level","8-C"],["Building level","8-C"],["Multi-City Block level","8-A"],["City Block level","8-B"],
+ ["Small Town level","7-C"],["Large Town level","7-C"],["Town level","7-C"],["Small City level","7-B"],["City level","7-B"],["Large Mountain level","7-A"],["Mountain level","7-A"],
+ ["Small Island level","6-C"],["Large Island level","6-C"],["Island level","6-C"],["Small Country level","6-B"],["Large Country level","6-B"],["Country level","6-B"],
+ ["Multi-Continent level","6-A"],["Continent level","6-A"],["Moon level","5-C"],["Small Planet level","5-B"],["Large Planet level","5-A"],["Planet level","5-B"],["Dwarf Star level","4-C"],
+ ["Small Star level","4-C"],["Large Star level","4-C"],["Star level","4-C"],["Multi-Solar System level","4-A"],["Solar System level","4-B"],["Multi-Galaxy level","3-B"],["Galaxy level","3-C"],
+ ["High Universe level","High 3-A"],["Universe level+","High 3-A"],["Universe level","3-A"],["Low Multiverse level","2-C"],["Multiverse level+","2-A"],["Multiverse level","2-B"],
+ ["Low Complex Multiverse level","1-C"],["Complex Multiverse level","1-C"],["Hyperverse level","1-B"],["Outerverse level","1-A"],["Boundless","0"]
+];
+function vsbTierIndex(code){
+  code=code.trim();
+  if(/^high 3-a/i.test(code)) return T("High 3-A Universe+");
+  if(/^high 1-a/i.test(code)) return T("High 1-A Outerverse+");
+  if(code==="0") return T("0 Boundless");
+  const plain=code.replace(/^(high|low)\s+/i,"").replace(/\+$/,"").toUpperCase();
+  return TIERS.findIndex(t=>t.split(" ")[0].toUpperCase()===plain);
+}
+function cleanWiki(t){
+  let s=String(t||"");
+  for(let i=0;i<4;i++) s=s.replace(/\{\{[^{}]*\}\}/g,"");
+  s=s.replace(/<ref[^>]*\/>/gi,"").replace(/<ref[\s\S]*?<\/ref>/gi,"").replace(/<br\s*\/?>/gi," ")
+     .replace(/\[\[(?:File|Image):[^\]]*\]\]/gi,"").replace(/\[\[[^\]|]*\|([^\]]*)\]\]/g,"$1").replace(/\[\[([^\]]*)\]\]/g,"$1")
+     .replace(/'''?/g,"").replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ").replace(/&amp;/g,"&");
+  return s;
+}
+const VSB_FIELDS="Tier|Attack Potency|Speed|Lifting Strength|Striking Strength|Durability|Stamina|Range|Standard Equipment|Intelligence|Weaknesses|Powers and Abilities|Name|Origin|Gender|Age|Classification|Notable Attacks/Techniques|Key";
+function vsbField(text,name){
+  const re=new RegExp("(?:^|\\n)\\s*"+name+"\\s*:\\s*([\\s\\S]*?)(?=\\n\\s*(?:"+VSB_FIELDS+")\\s*:|\\n\\s*==|$)","i");
+  const m=text.match(re); return m?m[1].trim():"";
+}
+function tierCodesIn(str){
+  const out=[]; const re=/(?:\b(High|Low)\s+)?\b(10|[1-9])-([ABC])\b/gi; let m;
+  while((m=re.exec(str))) out.push((m[1]?m[1]+" ":"")+m[2]+"-"+m[3].toUpperCase());
+  if(/\bTier 0\b|\bBoundless\b/i.test(str)) out.push("0");
+  return out.map(vsbTierIndex).filter(i=>i>=0);
+}
+function firstMatch(str,names){
+  // earliest occurrence, preferring the longest name at the same spot
+  let best=null; const low=str.toLowerCase();
+  names.forEach(([n,v])=>{ const i=low.indexOf(n.toLowerCase()); if(i>=0&&(!best||i<best.i||(i===best.i&&n.length>best.n.length))) best={i,n,v}; });
+  return best;
+}
+function parseVSB(raw){
+  const text=cleanWiki(raw);
+  const tierTxt=vsbField(text,"Tier"), spTxt=vsbField(text,"Speed"), durTxt=vsbField(text,"Durability");
+  if(!tierTxt) return null;
+  const keyParts=tierTxt.split("|").map(s=>s.trim()).filter(Boolean);
+  const keyNames=(vsbField(text,"Key")||"").split("|").map(s=>s.trim()).filter(Boolean);
+  const keys=keyParts.map((k,i)=>{ const codes=tierCodesIn(k); return {name:keyNames[i]||("Key "+(i+1)),text:k,base:codes[0],peak:codes.length?Math.max(...codes):undefined}; })
+    .filter(k=>k.base!=null);
+  if(!keys.length) return null;
+  const spParts=spTxt.split("|"), durParts=durTxt.split("|");
+  keys.forEach((k,i)=>{
+    const sp=firstMatch(spParts[i]||spParts[0]||"",SPEEDS.map(n=>[n,n]));
+    k.speed=sp?SPEEDS.indexOf(sp.v):null;
+    const d=firstMatch(durParts[i]||durParts[0]||"",VSB_LEVELS.map(([n,c])=>[n,c]));
+    k.dur=d?vsbTierIndex(d.v):k.base;
+  });
+  return {keys,tierTxt};
+}
+async function vsbSearch(q){
+  const r=await httpGet(`${VSB_API}?action=query&list=search&srsearch=${encodeURIComponent(q)}&srnamespace=0&srlimit=10&format=json&origin=*`,VSB_HEAD);
+  const d=JSON.parse(r.text); return ((d.query||{}).search||[]).map(x=>x.title);
+}
+async function vsbFetch(title){
+  const r=await httpGet(`${VSB_API}?action=parse&page=${encodeURIComponent(title)}&prop=wikitext&redirects=1&format=json&origin=*`,VSB_HEAD);
+  const d=JSON.parse(r.text); if(d.error) throw new Error(d.error.info||"Page not found");
+  return parseVSB(d.parse.wikitext["*"]||"");
+}
+const vsbUrl=t=>"https://vsbattles.fandom.com/wiki/"+encodeURIComponent(t.replace(/ /g,"_"));
+function applyVSB(c,title,key){
+  const sp=key.speed!=null?key.speed:(c.ratings.vsb||c.ratings.own).speed;
+  c.ratings.vsb={tier:key.base,speed:sp,dur:key.dur!=null?key.dur:key.base};
+  c.vsbSource={page:title,key:key.name,text:key.text.slice(0,400),peak:key.peak,date:Date.now()};
+}
+function vsbKeyHTML(k,i){
+  return `<div class="card" style="margin-top:8px;padding:10px"><div class="row"><b style="flex:1">${esc(k.name)}</b>
+    <button class="sm pri" data-vkey="${i}" style="flex:none">Use</button></div>
+    <div class="small" style="margin-top:4px">Base <b style="color:${tierColor(k.base+.5)}">${esc(TIERS[k.base])}</b>${k.peak!=null&&k.peak!==k.base?` · highest <b style="color:${tierColor(k.peak+.5)}">${esc(TIERS[k.peak])}</b>`:""}
+    · ${k.speed!=null?esc(SPEEDS[k.speed]):"speed ?"} · dur ${esc(TIERS[k.dur].split(" ")[0])}</div>
+    <div class="small" style="margin-top:4px;opacity:.75">${esc(k.text.slice(0,220))}${k.text.length>220?"…":""}</div></div>`;
+}
+function openVSB(id){
+  const c=byId(id);
+  $("#vsbBox").innerHTML=`<h2>🌐 Import from VS Battles</h2>
+    <div class="small">Finds ${esc(c.name)} on the VS Battles Wiki and copies the tier, speed and durability into the <b>VS Battles</b> rating. Needs internet.</div>
+    <div class="row" style="margin-top:10px"><input id="vsbQ" value="${esc(c.name)}"><button class="pri" id="vsbGo" style="flex:none">Search</button></div>
+    <div id="vsbOut"></div>
+    <div class="small" style="margin-top:10px">Data from the VS Battles Wiki (CC-BY-SA). Ratings there change often — re-import any time.</div>
+    <button id="vsbClose" style="width:100%;margin-top:10px">Close</button>`;
+  $("#vsbClose").onclick=()=>closeSheet("vsbSheet");
+  const search=async()=>{
+    $("#vsbOut").innerHTML=`<div class="calcout" style="margin-top:10px">Searching…</div>`;
+    try{
+      const titles=await vsbSearch($("#vsbQ").value.trim());
+      $("#vsbOut").innerHTML=titles.length?`<div class="small" style="margin-top:10px">Pick the right page (versions of a character have separate pages):</div>`+
+        titles.map(t=>`<button data-vpage="${esc(t)}" style="width:100%;margin-top:6px;text-align:left">${esc(t)}</button>`).join(""):`<div class="calcout" style="margin-top:10px">No pages found. Try another spelling.</div>`;
+      $("#vsbOut").querySelectorAll("[data-vpage]").forEach(b=>b.onclick=()=>pick(b.dataset.vpage));
+    }catch(e){ $("#vsbOut").innerHTML=`<div class="calcout" style="margin-top:10px;color:#ff8a7a">❌ Couldn't reach the VS Battles Wiki. Check your internet.</div>`; }
+  };
+  const pick=async(title)=>{
+    $("#vsbOut").innerHTML=`<div class="calcout" style="margin-top:10px">Reading ${esc(title)}…</div>`;
+    try{
+      const p=await vsbFetch(title);
+      if(!p){ $("#vsbOut").innerHTML=`<div class="calcout" style="margin-top:10px">That page has no tier line. Pick another page.</div><button id="vsbBack" style="width:100%;margin-top:6px">Back to results</button>`; $("#vsbBack").onclick=search; return; }
+      $("#vsbOut").innerHTML=`<div style="margin-top:10px"><b>${esc(title)}</b> <a class="small" href="${vsbUrl(title)}" target="_blank" style="color:var(--blue)">open page ↗</a></div>
+        <div class="small">${p.keys.length>1?"This page has several keys (versions). Choose which one is the base form:":""}</div>${p.keys.map(vsbKeyHTML).join("")}
+        <button id="vsbBack" style="width:100%;margin-top:6px">Back to results</button>`;
+      $("#vsbBack").onclick=search;
+      $("#vsbOut").querySelectorAll("[data-vkey]").forEach(b=>b.onclick=()=>{
+        applyVSB(c,title,p.keys[+b.dataset.vkey]); save(); closeSheet("vsbSheet"); showDetail(id); render();
+        toast(`${c.name}: VS Battles rating set to ${TIERS[c.ratings.vsb.tier].split(" ")[0]}`); });
+    }catch(e){ $("#vsbOut").innerHTML=`<div class="calcout" style="margin-top:10px;color:#ff8a7a">❌ ${esc(e.message||"Couldn't read the page")}</div>`; }
+  };
+  $("#vsbGo").onclick=search;
+  openSheet("vsbSheet"); search();
+}
+// ---- everyone at once, with a review step ----
+async function openVSBBulk(){
+  const list=db.chars.filter(c=>!c.ocLink);
+  if(!list.length){ toast("No characters yet"); return; }
+  $("#vsbBox").innerHTML=`<h2>🌐 VS Battles import — all characters</h2><div class="small">Looking up ${list.length} characters… this takes a moment.</div><div id="vsbProg" class="calcout" style="margin-top:10px">0 / ${list.length}</div><div id="vsbOut"></div>`;
+  openSheet("vsbSheet");
+  const found=[];
+  for(let i=0;i<list.length;i++){
+    const c=list[i];
+    try{
+      const titles=await vsbSearch(c.name);
+      const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,"");
+      const title=titles.find(t=>norm(t).startsWith(norm(c.name)))||titles.find(t=>norm(t).includes(norm(c.name.split(" ")[0])));
+      if(title){ const p=await vsbFetch(title); if(p) found.push({c,title,p,key:p.keys.length-1}); else found.push({c,title,p:null}); }
+      else found.push({c,title:null,p:null});
+    }catch(e){ found.push({c,title:null,p:null,err:true}); }
+    const pr=$("#vsbProg"); if(pr) pr.textContent=`${i+1} / ${list.length}`;
+  }
+  const ok=found.filter(f=>f.p);
+  $("#vsbBox").innerHTML=`<h2>🌐 Review matches</h2>
+    <div class="small">Found ${ok.length} of ${found.length}. Untick wrong matches. For pages with several versions the <b>latest</b> key is pre-selected — change it if needed. Nothing is saved until you tap Apply.</div>
+    ${found.map((f,i)=>f.p?`<div class="card" style="margin-top:8px;padding:10px">
+      <label style="display:flex;gap:10px;align-items:center;margin:0;text-transform:none;letter-spacing:0;font-size:15px;color:var(--text)"><input type="checkbox" data-bk="${i}" checked> <b>${esc(f.c.name)}</b></label>
+      <div class="small" style="margin-top:4px">→ ${esc(f.title)}</div>
+      <select data-bkey="${i}" style="margin-top:6px;padding:7px 9px;font-size:13px">${f.p.keys.map((k,j)=>`<option value="${j}" ${j===f.key?"selected":""}>${esc(k.name)} — ${esc(TIERS[k.base].split(" ")[0])}${k.peak!==k.base?" (up to "+esc(TIERS[k.peak].split(" ")[0])+")":""}</option>`).join("")}</select></div>`
+      :`<div class="small" style="margin-top:8px">❔ ${esc(f.c.name)} — ${f.err?"couldn't reach the wiki":"no matching page found"} (use Import in the profile to search by hand)</div>`).join("")}
+    <div class="row" style="margin-top:12px"><button id="vsbCancel">Cancel</button><button class="pri" id="vsbApply">Apply</button></div>`;
+  $("#vsbCancel").onclick=()=>closeSheet("vsbSheet");
+  $("#vsbApply").onclick=()=>{
+    let n=0;
+    found.forEach((f,i)=>{ if(!f.p) return; const cb=document.querySelector(`[data-bk="${i}"]`); if(!cb||!cb.checked) return;
+      applyVSB(f.c,f.title,f.p.keys[+document.querySelector(`[data-bkey="${i}"]`).value]); n++; });
+    save(); closeSheet("vsbSheet"); render(); toast(`Imported VS Battles ratings for ${n} characters`);
+  };
+}
+// v3.5: the example Naruto had a made-up VS Battles / Death Battle rating — remove it
+function fixExampleNaruto4(d){
+  if(d.fixNaruto4) return; d.fixNaruto4=true;
+  const c=d.chars.find(x=>x.name==="Naruto Uzumaki"&&/^Example entry/.test(x.notes||""));
+  if(!c) return;
+  if(c.ratings.vsb&&c.ratings.vsb.tier===T("7-B City")&&!c.vsbSource) c.ratings.vsb=null;
+  if(c.ratings.db&&c.ratings.db.tier===T("6-A Continent")) c.ratings.db=null;
 }
 
 // ================= SCALING CHAINS =================

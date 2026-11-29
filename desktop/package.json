@@ -1,7 +1,7 @@
 {
   "name": "powerscaler",
   "productName": "Powerscaler",
-  "version": "3.4.0",
+  "version": "3.5.0",
   "description": "Rank, compare and debate fictional characters",
   "main": "main.js",
   "author": "Powerscaler",

@@ -170,7 +170,7 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
       <textarea id="backupBox" style="margin-top:10px;display:none" placeholder="Paste backup text here"></textarea>
       <button id="btnDoImport" class="pri" style="margin-top:8px;display:none;width:100%">Restore from pasted backup</button>
     </div>
-    <div class="small" style="text-align:center;margin:10px 0">Powerscaler 2.4 · tier energy values are approximate</div>
+    <div class="small" style="text-align:center;margin:10px 0">Powerscaler 2.5 · tier energy values are approximate</div>
   </section>
 </main>
 
@@ -365,7 +365,8 @@ function newChar(o){
 }
 const NARUTO_FORMS=[["Base (adult)",1,false],["Sage Mode",10,false],["Kurama Chakra Mode",5,false],
   ["Kurama Link Mode",20,false],["Six Paths Sage Mode",5,false],["Baryon Mode",20,true]];
-function narutoForms(){ return NARUTO_FORMS.map(([n,m,tl])=>({id:uid(),name:n,mult:m,apOv:null,spOv:null,tl})); }
+function narutoForms(){ const f=NARUTO_FORMS.map(([n,m,tl])=>({id:uid(),name:n,mult:m,apOv:null,spOv:null,tl}));
+  f[4].apOv=T("4-B Solar System"); return f; } // Six Paths set directly to Solar System level
 function seedNaruto(){
   const forms=narutoForms();
   return newChar({name:"Naruto Uzumaki",verse:"Naruto",
@@ -438,7 +439,14 @@ function fixExampleNaruto2(d){
   const c=d.chars.find(x=>x.name==="Naruto Uzumaki"&&/^Example entry\. Each multiplier/.test(x.notes||""));
   if(c&&c.ratings.own.tier===T("6-A Continent")) c.ratings.own={tier:T("5-C Moon"),speed:S("Massively Hypersonic"),dur:T("5-C Moon")};
 }
-let db=load(); fixExampleNaruto(db); fixExampleNaruto2(db); save();
+// v2.5: Six Paths Naruto is Solar System level
+function fixExampleNaruto3(d){
+  if(d.fixNaruto3) return; d.fixNaruto3=true;
+  const c=d.chars.find(x=>x.name==="Naruto Uzumaki"&&/^Example entry\. Each multiplier/.test(x.notes||""));
+  const f=c&&c.forms.find(x=>x.name==="Six Paths Sage Mode");
+  if(f&&(f.apOv==null||f.apOv==="")) f.apOv=T("4-B Solar System");
+}
+let db=load(); fixExampleNaruto(db); fixExampleNaruto2(db); fixExampleNaruto3(db); save();
 function save(){ try{ localStorage.setItem(KEY,JSON.stringify(db)); }catch(e){ toast("Could not save — storage full? Try smaller pictures."); } }
 const byId=id=>db.chars.find(c=>c.id===id);
 const src=()=>db.settings.src||"own";

@@ -95,6 +95,26 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
 .champ{text-align:center;padding:18px;border-radius:14px;background:linear-gradient(135deg,#3a2a10,#161a22);border:1px solid #5a4318;margin-top:14px}
 .champ .big{font-size:22px;font-weight:800;margin-top:4px}
 .picrow{display:flex;gap:12px;align-items:center}
+/* battle effects */
+#battleBox{position:relative}
+.fcard{position:relative;overflow:visible}
+.hpb{transition:width .45s ease-out}
+.fxflash{position:absolute;inset:0;border-radius:18px;pointer-events:none;opacity:0;animation:fxf .45s ease-out;z-index:5}
+@keyframes fxf{0%{opacity:var(--op)}100%{opacity:0}}
+.dmgnum{position:absolute;right:14px;top:-6px;font-weight:900;font-size:22px;text-shadow:0 2px 6px rgba(0,0,0,.7);pointer-events:none;animation:rise .95s ease-out forwards;z-index:6}
+@keyframes rise{0%{opacity:0;transform:translateY(8px) scale(.7)}20%{opacity:1;transform:translateY(0) scale(1.25)}100%{opacity:0;transform:translateY(-34px) scale(1)}}
+@keyframes shk{0%,100%{transform:translate(0,0)}20%{transform:translate(calc(-1*var(--a)),2px)}40%{transform:translate(var(--a),-2px)}60%{transform:translate(calc(-.6*var(--a)),1px)}80%{transform:translate(calc(.4*var(--a)),-1px)}}
+.shakeS{--a:4px;animation:shk .3s}.shakeM{--a:8px;animation:shk .4s}.shakeL{--a:14px;animation:shk .55s}
+@keyframes dodgeK{0%,100%{transform:translateX(0);opacity:1}40%{transform:translateX(22px) skewX(-10deg);opacity:.45}}
+.dodgeAnim{animation:dodgeK .45s}
+@keyframes guardK{0%,100%{box-shadow:0 0 0 0 rgba(77,163,255,0)}40%{box-shadow:0 0 0 4px rgba(77,163,255,.7)}}
+.guardAnim{animation:guardK .5s}
+@keyframes powerK{0%{box-shadow:0 0 0 rgba(255,176,32,0);transform:scale(1)}30%{box-shadow:0 0 34px 8px rgba(255,176,32,.85);transform:scale(1.03)}100%{box-shadow:0 0 0 rgba(255,176,32,0);transform:scale(1)}}
+.powerAnim{animation:powerK 1.3s}
+@keyframes transK{0%{box-shadow:0 0 0 rgba(77,163,255,0)}35%{box-shadow:0 0 30px 6px rgba(77,163,255,.8)}100%{box-shadow:0 0 0 rgba(77,163,255,0)}}
+.transAnim{animation:transK 1.1s}
+@keyframes healK{0%,100%{box-shadow:0 0 0 rgba(62,207,142,0)}40%{box-shadow:0 0 22px 4px rgba(62,207,142,.7)}}
+.healAnim{animation:healK .8s}
 /* PC / wide screens: center the app and use sensible widths */
 @media (min-width:760px){
   body{max-width:820px;margin:0 auto;padding-bottom:84px}
@@ -185,6 +205,11 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
       <button id="btnCheckUpd" style="width:100%">Check for updates</button>
     </div>
     <div class="card" style="margin-top:10px">
+      <b>🧮 Calc builder</b>
+      <div class="small" style="margin:4px 0 10px">Work out the energy of a feat (crater, mountain, moon/planet, kinetic) or a speed from distance and time, and get the tier.</div>
+      <button id="btnCalc" style="width:100%">Open calc builder</button>
+    </div>
+    <div class="card" style="margin-top:10px">
       <b>🌐 VS Battles Wiki import</b>
       <div class="small" style="margin:4px 0 10px">Look up every character on the VS Battles Wiki and fill in their VS Battles rating. You review the matches before anything is saved. Needs internet.</div>
       <button id="btnVSBAll" style="width:100%">Import for all characters</button>
@@ -204,7 +229,7 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
       <textarea id="backupBox" style="margin-top:10px;display:none" placeholder="Paste backup text here"></textarea>
       <button id="btnDoImport" class="pri" style="margin-top:8px;display:none;width:100%">Restore from pasted backup</button>
     </div>
-    <div class="small" style="text-align:center;margin:10px 0">Powerscaler 3.5 · tier energy values are approximate</div>
+    <div class="small" style="text-align:center;margin:10px 0">Powerscaler 3.6 · tier energy values are approximate</div>
   </section>
 </main>
 
@@ -272,6 +297,7 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
     </select></div>
   </div>
   <h3>🧮 Feat calculator</h3>
+  <button id="fCalcB" class="sm" style="width:100%">🧮 Open calc builder (crater, mountain, planet, kinetic…)</button>
   <label>Quick pick</label>
   <select id="fPreset"></select>
   <label>Or enter energy</label>
@@ -295,6 +321,7 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
 <div class="sheet" id="chainSheet"><div class="box" id="chBox"></div></div>
 <div class="sheet" id="packSheet"><div class="box" id="packBox"></div></div>
 <div class="sheet" id="shareSheet"><div class="box" id="shareBox"></div></div>
+<div class="sheet" id="calcSheet"><div class="box" id="calcBox"></div></div>
 <div class="sheet" id="vsbSheet"><div class="box" id="vsbBox"></div></div>
 <div class="sheet" id="aiSheet"><div class="box" id="aiBox"></div></div>
 
@@ -816,6 +843,7 @@ function openFeat(id){
   updateCalc(); openSheet("featSheet");
 }
 $("#fCancel").onclick=()=>closeSheet("featSheet");
+$("#fCalcB").onclick=()=>openCalc(true);
 $("#fSave").onclick=()=>{
   const c=byId(featChar); const desc=$("#fDesc").value.trim();
   if(!desc){ toast("Describe the feat"); return; }
@@ -908,6 +936,7 @@ function renderVs(){
       <div class="meter"><i style="width:${pa}%;background:var(--blue)"></i><i style="width:${pb}%;background:var(--accent)"></i></div>
     </div>
     ${past.length?`<div class="small" style="margin-top:10px;text-align:center">Your past rulings: ${esc(a.name)} ${past.filter(x=>x.winner===a.id).length} – ${past.filter(x=>x.winner===b.id).length} ${esc(b.name)}</div>`:""}
+    ${debateHTML(a,ea,b,eb,R)}
     <div class="row" style="margin-top:12px"><button class="pri" id="vsRecord">Record your verdict</button><button id="vsShare" style="flex:none">📤</button></div>`;
   $("#vsShare").onclick=()=>shareVersus(a,ea,b,eb,pa,fav?fav.name+" — "+word:"Too close to call",ruleTxt);
   $("#vsRecord").onclick=()=>openRecord(a,ea,b,eb,pa);
@@ -1012,6 +1041,7 @@ function renderHist(){
 // ================= BACKUP =================
 $("#btnAI").onclick=()=>openAI();
 $("#btnVSBAll").onclick=()=>openVSBBulk();
+$("#btnCalc").onclick=()=>openCalc(false);
 $("#btnExport").onclick=()=>{
   const txt=JSON.stringify(db), box=$("#backupBox");
   box.style.display="block"; box.value=txt; box.select();
@@ -1338,7 +1368,7 @@ function startBattle(oppId,fid,ocFid,ctx){
   const myE=myForms.find(e=>e.form.id===ocFid)||myForms[0];
   const enE=effFor(opp,fid);
   BT={oppId,fid,ocFid,ctx:ctx||{},opp,round:0,over:false,tookDmg:false,log:[],enPow:0,poweredUp:false,
-    enMaxFid:enE.form.id,phoenixUsed:false,
+    enMaxFid:enE.form.id,phoenixUsed:false,events:[],shown:null,silent:false,
     me:fighter(oc.name,oc.stats,myE,myForms[0],oc.abil,a=>(oc.abilR||{})[a.toLowerCase()]||"rare",oc.img,g),
     en:fighter(opp.name,opp.stats,enE,opp.effs[0],opp.abil,opp.rarOf,opp.img),
     myForms, picking:null};
@@ -1351,9 +1381,10 @@ function attack(att,def,move){
   const rk=move?att.rarOf(move):null;
   const power=move?MOVE_POWER[rk]:1;
   const name=move||"Punch";
+  const who=def===BT.me?"me":"en";
   const unblockable = rk==="legendary"||rk==="mythic";
   const dodge=Math.max(0.03,Math.min(0.85,0.08+(def.eff.sp-att.eff.sp)*0.12+(def.stats.skill-att.stats.skill)*0.01+def.mods.dodge));
-  if(!unblockable&&Math.random()<dodge) return `${att.name} used ${name} — ${def.name} dodged!`;
+  if(!unblockable&&Math.random()<dodge){ BT.events.push({type:"dodge",who}); return `${att.name} used ${name} — ${def.name} dodged!`; }
   const gap=att.eff.ap-def.eff.dur;
   let dmg=10*power*(0.7+att.stats.str*0.06)*Math.pow(10,Math.max(-2.5,Math.min(2.5,gap*0.45)))*(0.85+Math.random()*0.3);
   dmg*=att.mods.dmg*def.mods.taken;
@@ -1363,20 +1394,23 @@ function attack(att,def,move){
   def.hp=Math.max(0,def.hp-dmg);
   if(att.mods.drain) def.st=Math.max(0,def.st-att.mods.drain);
   if(def===BT.me) BT.tookDmg=true;
+  BT.events.push({type:"hit",who,dmg,crit,rarity:rk});
   return `${att.name} used ${name}${unblockable?" (unblockable)":""} — ${dmg>=100?"💥 ":""}${dmg.toFixed(dmg<1?1:0)} damage${crit?" (crit!)":""}${def.guard?" (guarded)":""}`;
 }
 function act(f,o,action){
   f.guard=false;
-  if(action.type==="guard"){ f.guard=true; f.st=Math.min(f.maxSt,f.st+25); return `${f.name} guards and catches their breath.`; }
+  const who=f===BT.me?"me":"en";
+  if(action.type==="guard"){ f.guard=true; f.st=Math.min(f.maxSt,f.st+25); BT.events.push({type:"guard",who}); return `${f.name} guards and catches their breath.`; }
   if(action.type==="item"){
     const oc=curOC(), it=ITEM[action.key]; if(!it||!(oc.inv[action.key]>0)) return `${f.name} fumbles in their bag…`;
-    oc.inv[action.key]--; if(it.heal) f.hp=Math.min(100,f.hp+it.heal); if(it.st) f.st=Math.min(f.maxSt,f.st+it.st);
+    oc.inv[action.key]--; const before=f.hp; if(it.heal) f.hp=Math.min(100,f.hp+it.heal); if(it.st) f.st=Math.min(f.maxSt,f.st+it.st);
+    BT.events.push({type:"heal",who,amount:Math.max(f.hp-before,0)});
     return `🎒 ${f.name} uses ${it.name}!`;
   }
   if(action.type==="form"){
     f.eff=action.eff; f.formTurns=action.eff.form.tl?(f===BT.en?6:4):null;
-    if(action.power){ f.hp=Math.min(100,f.hp+15); return `💢 ${f.name} is pushed to the limit… and powers up into ${action.eff.form.name}!`; }
-    f.st-=15; return `✨ ${f.name} transforms into ${action.eff.form.name}!`;
+    if(action.power){ f.hp=Math.min(100,f.hp+15); BT.events.push({type:"power",who}); return `💢 ${f.name} is pushed to the limit… and powers up into ${action.eff.form.name}!`; }
+    f.st-=15; BT.events.push({type:"transform",who,form:action.eff.form.name}); return `✨ ${f.name} transforms into ${action.eff.form.name}!`;
   }
   if(action.type==="move"){ f.st-=MOVE_COST[f.rarOf(action.move)]; return attack(f,o,action.move); }
   return attack(f,o,null);
@@ -1415,18 +1449,19 @@ function battleRound(myAction){
   const order=meFirst?[[me,en,myAction],[en,me,enA]]:[[en,me,enA],[me,en,myAction]];
   for(const [f,o,a] of order){ if(f.hp<=0||o.hp<=0) break; BT.log.push(act(f,o,a)); }
   const oc=curOC();
-  if(me.hp<=0&&!BT.phoenixUsed&&oc.inv.phoenix>0){ oc.inv.phoenix--; BT.phoenixUsed=true; me.hp=50; BT.log.push(`🔥 The Phoenix Elixir revives ${me.name} at 50 HP!`); }
+  if(me.hp<=0&&!BT.phoenixUsed&&oc.inv.phoenix>0){ oc.inv.phoenix--; BT.phoenixUsed=true; me.hp=50; BT.events.push({type:"revive",who:"me"}); BT.log.push(`🔥 The Phoenix Elixir revives ${me.name} at 50 HP!`); }
   for(const f of [me,en]){
     f.st=Math.min(f.maxSt,f.st+8);
     if(f.mods.regen&&f.hp>0) f.hp=Math.min(100,f.hp+f.mods.regen);
     if(f.formTurns!=null&&f.hp>0){ f.formTurns--; if(f.formTurns<=0){ f.eff=f.baseEff; f.formTurns=null; BT.log.push(`⏱ ${f.name}'s form ran out — back to base!`); } }
   }
   if(me.hp<=0||en.hp<=0||BT.round>=40) endBattle(en.hp<=0||(BT.round>=40&&me.hp>en.hp&&me.hp>0));
-  renderBattle();
+  if(!BT.silent) renderBattle();
 }
 function endBattle(won){
   BT.over=true;
   BT.log.push(won?`🏆 ${BT.me.name} wins!`:`💀 ${BT.me.name} was defeated.`);
+  BT.events.push({type:"end",won});
   const oc=curOC();
   if(won&&!BT.tookDmg) award(oc,"perfect");
   if(won&&BT.poweredUp) award(oc,"comeback");
@@ -1439,9 +1474,11 @@ function bar(v,max,col){ return `<div class="bar" style="height:10px"><i style="
 function renderBattle(){
   if(!BT) return;
   const me=BT.me,en=BT.en,oc=curOC();
-  const side=(f,col)=>`<div class="card" style="margin-bottom:8px;padding:10px">
+  BT.shown=BT.shown||{me:{hp:100,st:me.st},en:{hp:100,st:en.st}};
+  const hpbar=(f,key,col)=>`<div class="bar" style="height:10px"><i class="hpb" data-to="${Math.max(0,f.hp)}" style="width:${BT.shown[key].hp}%;background:${col}"></i></div>`;
+  const side=(f,key,col)=>`<div class="card fcard" id="${key==="me"?"btMe":"btEn"}" style="margin-bottom:8px;padding:10px">
     <div class="row" style="justify-content:space-between"><b style="flex:1">${esc(f.name)}</b><span class="small" style="flex:none">${esc(f.eff.form.name)}${f.formTurns!=null?" ⏱"+f.formTurns:""} · ${esc(tierCode(f.eff.ap))}</span></div>
-    <div class="row" style="margin-top:6px"><span class="small" style="flex:none;width:24px">HP</span>${bar(f.hp,100,col)}<span class="small" style="flex:none;width:34px;text-align:right">${Math.ceil(f.hp)}</span></div>
+    <div class="row" style="margin-top:6px"><span class="small" style="flex:none;width:24px">HP</span>${hpbar(f,key,col)}<span class="small" style="flex:none;width:34px;text-align:right">${Math.ceil(f.hp)}</span></div>
     <div class="row" style="margin-top:4px"><span class="small" style="flex:none;width:24px">ST</span>${bar(f.st,f.maxSt,"var(--accent2)")}<span class="small" style="flex:none;width:34px;text-align:right">${Math.floor(f.st)}</span></div></div>`;
   const usables=ITEMS.filter(it=>it.type==="use"&&it.key!=="phoenix"&&oc.inv[it.key]>0);
   let controls="";
@@ -1461,19 +1498,26 @@ function renderBattle(){
       <button id="btAuto">⏩ Auto-finish</button></div>`;
   }
   const nf=!BT.over&&BT.enPow<2?nextStrongerForm(BT.opp,en.eff):null;
-  $("#battleBox").innerHTML=`<h2 style="text-align:center">Round ${BT.round}</h2>${side(en,"var(--accent)")}
+  $("#battleBox").innerHTML=`<div class="row" style="justify-content:space-between"><span style="flex:none;width:40px"></span><h2 style="text-align:center;flex:1;margin:0">Round ${BT.round}</h2>
+      <button class="sm" id="btSound" style="flex:none;width:40px">${soundOn()?"🔊":"🔇"}</button></div>
+    <div style="height:8px"></div>${side(en,"en","var(--accent)")}
     ${nf?`<div class="small" style="margin:-4px 0 8px;color:var(--accent2)">⚠️ ${esc(en.name)} can power up into ${esc(nf.form.name)} (${esc(tierCode(nf.ap))}) when losing</div>`:""}
-    ${side(me,"var(--good)")}
+    ${side(me,"me","var(--good)")}
     <div class="card" style="font-size:13px;max-height:150px;overflow:auto;padding:10px">${BT.log.slice(-8).reverse().map((l,i)=>`<div style="${i?"color:var(--dim)":""};margin-bottom:3px">${esc(l)}</div>`).join("")}</div>${controls}`;
+  // animate HP bars from the last shown value to the new one, then play hit effects
+  requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll("#battleBox .hpb").forEach(i=>i.style.width=i.dataset.to+"%")));
+  BT.shown={me:{hp:Math.max(0,me.hp)},en:{hp:Math.max(0,en.hp)}};
+  const evs=BT.events.splice(0); if(evs.length) playEvents(evs);
   const B=$("#battleBox");
+  $("#btSound").onclick=()=>{ db.settings.sound=!soundOn(); save(); if(soundOn()) sfx("guard"); $("#btSound").textContent=soundOn()?"🔊":"🔇"; };
   B.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>battleRound({type:b.dataset.act}));
   B.querySelectorAll("[data-move]").forEach(b=>b.onclick=()=>battleRound({type:"move",move:b.dataset.move}));
-  B.querySelectorAll("[data-form]").forEach(b=>b.onclick=()=>{ BT.picking=null; me.st-=0; battleRound({type:"form",eff:BT.myForms.find(e=>e.form.id===b.dataset.form)}); });
+  B.querySelectorAll("[data-form]").forEach(b=>b.onclick=()=>{ BT.picking=null; battleRound({type:"form",eff:BT.myForms.find(e=>e.form.id===b.dataset.form)}); });
   B.querySelectorAll("[data-item]").forEach(b=>b.onclick=()=>{ BT.picking=null; battleRound({type:"item",key:b.dataset.item}); });
   if($("#btForm")) $("#btForm").onclick=()=>{ BT.picking="form"; renderBattle(); };
   if($("#btItem")) $("#btItem").onclick=()=>{ BT.picking="item"; renderBattle(); };
   if($("#btBack")) $("#btBack").onclick=()=>{ BT.picking=null; renderBattle(); };
-  if($("#btAuto")) $("#btAuto").onclick=()=>{ let g=0; while(!BT.over&&g++<60) battleRound(myAutoAction()); };
+  if($("#btAuto")) $("#btAuto").onclick=()=>{ BT.silent=true; let g=0; while(!BT.over&&g++<60){ battleRound(myAutoAction()); if(!BT.over) BT.events.length=0; } BT.silent=false; BT.events=BT.events.slice(-3); renderBattle(); };
   if($("#btDone")) $("#btDone").onclick=()=>{ closeSheet("battleSheet"); const r=BT.res; BT=null; showFightResults([r]); };
 }
 
@@ -2063,6 +2107,180 @@ function fixExampleNaruto4(d){
   if(!c) return;
   if(c.ratings.vsb&&c.ratings.vsb.tier===T("7-B City")&&!c.vsbSource) c.ratings.vsb=null;
   if(c.ratings.db&&c.ratings.db.tier===T("6-A Continent")) c.ratings.db=null;
+}
+
+// ================= SOUND EFFECTS (generated, no files) =================
+let AC=null;
+function audio(){ if(!AC){ const C=window.AudioContext||window.webkitAudioContext; if(!C) return null; AC=new C(); } if(AC.state==="suspended") AC.resume(); return AC; }
+const soundOn=()=>db.settings.sound!==false;
+function tone(type,f1,f2,dur,vol,delay){
+  const a=audio(); if(!a) return; const t=a.currentTime+(delay||0);
+  const o=a.createOscillator(), g=a.createGain(); o.type=type; o.frequency.setValueAtTime(f1,t); o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t+dur);
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t+dur+0.02);
+}
+function noise(dur,vol,filterType,freq,delay,attack){
+  const a=audio(); if(!a) return; const t=a.currentTime+(delay||0);
+  const buf=a.createBuffer(1,Math.ceil(a.sampleRate*dur),a.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+  const s=a.createBufferSource(); s.buffer=buf; const f=a.createBiquadFilter(); f.type=filterType||"lowpass"; f.frequency.value=freq||1200;
+  const g=a.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+(attack||0.005)); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  s.connect(f).connect(g).connect(a.destination); s.start(t); s.stop(t+dur+0.02);
+}
+function sfx(kind,x){
+  if(!soundOn()) return;
+  try{
+    if(kind==="hit"){ const big=x>=40; noise(big?0.28:0.12,big?0.5:0.35,"lowpass",big?800:1400); tone("sine",big?110:150,40,big?0.3:0.15,big?0.6:0.4); }
+    if(kind==="crit"){ tone("square",900,1800,0.09,0.15,0.02); }
+    if(kind==="special"){ tone("sawtooth",260,900,0.2,0.18); noise(0.2,0.25,"bandpass",2000,0.05); }
+    if(kind==="ultimate"){ tone("sawtooth",180,1400,0.45,0.2); tone("square",90,60,0.5,0.15,0.1); noise(0.5,0.35,"lowpass",900,0.15); }
+    if(kind==="dodge"){ noise(0.2,0.25,"highpass",2500,0,0.08); }
+    if(kind==="guard"){ tone("triangle",620,300,0.12,0.3); tone("sine",180,120,0.15,0.25); }
+    if(kind==="power"){ tone("sawtooth",70,650,0.9,0.18); noise(1,0.3,"lowpass",500,0,0.3); tone("square",650,1300,0.25,0.1,0.85); }
+    if(kind==="transform"){ tone("sine",300,1200,0.5,0.25); tone("triangle",600,2400,0.4,0.12,0.15); }
+    if(kind==="heal"){ [523,659,784].forEach((f,i)=>tone("sine",f,f,0.18,0.2,i*0.08)); }
+    if(kind==="ko"){ tone("sine",80,25,0.7,0.7); noise(0.6,0.45,"lowpass",600); }
+    if(kind==="win"){ [523,659,784,1047].forEach((f,i)=>tone("triangle",f,f,i===3?0.5:0.16,0.25,i*0.12)); }
+    if(kind==="lose"){ [392,330,262].forEach((f,i)=>tone("triangle",f,f*0.97,0.3,0.22,i*0.2)); }
+  }catch(e){}
+}
+// ================= HIT ANIMATIONS =================
+function fxEvent(ev){
+  const box=$("#battleBox"); if(!box) return;
+  const card=ev.who==="me"?$("#btMe"):ev.who==="en"?$("#btEn"):null;
+  const cls=(el,c,ms)=>{ if(!el) return; el.classList.remove(c); void el.offsetWidth; el.classList.add(c); setTimeout(()=>el.classList.remove(c),ms); };
+  const flash=(col,op)=>{ const f=document.createElement("div"); f.className="fxflash"; f.style.background=col; f.style.setProperty("--op",op||0.5); box.appendChild(f); setTimeout(()=>f.remove(),450); };
+  const num=(txt,col)=>{ if(!card) return; const n=document.createElement("div"); n.className="dmgnum"; n.textContent=txt; n.style.color=col; card.appendChild(n); setTimeout(()=>n.remove(),950); };
+  if(ev.type==="hit"){
+    const big=ev.dmg>=40, huge=ev.dmg>=80;
+    cls(card,huge?"shakeL":big?"shakeM":"shakeS",500);
+    if(huge) cls(box,"shakeM",500);
+    if(ev.who==="me") flash("#ff2a2a",big?0.45:0.25); else if(ev.crit||huge) flash("#ffffff",0.4);
+    num((ev.crit?"CRIT ":"")+"-"+(ev.dmg<1?ev.dmg.toFixed(1):Math.round(ev.dmg)),ev.who==="me"?"#ff6b5a":"#ffd36b");
+    if(ev.rarity==="legendary"||ev.rarity==="mythic"){ sfx("ultimate"); flash(rar(ev.rarity)[3],0.35); } else if(ev.rarity) sfx("special");
+    sfx("hit",ev.dmg); if(ev.crit) sfx("crit");
+  }
+  if(ev.type==="dodge"){ cls(card,"dodgeAnim",450); num("MISS","#9aa3b2"); sfx("dodge"); }
+  if(ev.type==="guard"){ cls(card,"guardAnim",500); sfx("guard"); }
+  if(ev.type==="power"){ cls(card,"powerAnim",1300); cls(box,"shakeS",600); flash("#ffb020",0.55); num("POWER UP!","#ffb020"); sfx("power"); }
+  if(ev.type==="transform"){ cls(card,"transAnim",1100); flash("#4da3ff",0.35); num(ev.form.toUpperCase(),"#7cc0ff"); sfx("transform"); }
+  if(ev.type==="heal"){ cls(card,"healAnim",800); num("+"+Math.round(ev.amount),"#3ecf8e"); sfx("heal"); }
+  if(ev.type==="revive"){ cls(card,"powerAnim",1300); flash("#ff7a2a",0.6); num("REVIVED!","#ff9a4a"); sfx("power"); }
+  if(ev.type==="end"){ if(ev.won){ sfx("ko"); setTimeout(()=>sfx("win"),450); } else { sfx("ko"); setTimeout(()=>sfx("lose"),450); } cls(box,"shakeL",600); }
+}
+function playEvents(evs){ evs.forEach((ev,i)=>setTimeout(()=>fxEvent(ev),i*380)); }
+
+// ================= DEBATE MODE =================
+const HAX_WORDS=["time","teleport","seal","soul","reality","mind","absorb","adapt","infinity","drain","dimension","illusion","genjutsu","tsukuyomi","hakai","erase","existence","fate","probability","limbo","izanami","almighty","precog","rinnegan","sharingan","kyoka","void","black hole","amaterasu","limitless","instant transmission","ultra instinct","auswählen","lifespan","domain","shrine"];
+function haxMoves(c){ return abilList(c).filter(a=>HAX_WORDS.some(w=>a.toLowerCase().includes(w))); }
+function winConditions(X,eX,Y,eY,R){
+  const out=[], nm=X.name, yn=Y.name, sd=k=>(+X.stats[k]||0)-(+Y.stats[k]||0);
+  const harm=eX.ap-eY.dur;
+  if(harm>=3) out.push(["💥","One-shot potential",`${yn}'s durability (${tierCode(eY.dur)}) is far below ${nm}'s attack (${tierCode(eX.ap)})`]);
+  else if(harm>=1) out.push(["💥","Overpowers durability",`${nm}'s hits are a tier+ above what ${yn} can take`]);
+  if(!R.speq&&eX.sp-eY.sp>=1.5) out.push(["⚡","Speed blitz",`${nm} is ${speedName(eX.sp)} vs ${speedName(eY.sp)} — can end it before ${yn} reacts`]);
+  const hx=haxMoves(X);
+  if(!R.nohax&&(hx.length||sd("hax")>=3)) out.push(["🌀","Hax",hx.length?`${hx.slice(0,3).join(", ")} could bypass durability entirely`:`Much stronger hax (${X.stats.hax} vs ${Y.stats.hax})`]);
+  if(eX.dur-eY.ap>=1) out.push(["🛡️","Tank",`${yn} can barely scratch ${nm} — durability ${tierCode(eX.dur)} vs attack ${tierCode(eY.ap)}`]);
+  if(R.tl&&eY.form.tl&&!eX.form.tl) out.push(["⏱","Outlast",`${yn}'s ${eY.form.name} has a time limit — survive it and win`]);
+  else if(sd("stam")>=3) out.push(["🔋","Endurance",`Far better stamina (${X.stats.stam} vs ${Y.stats.stam}) in a long fight`]);
+  if(sd("skill")>=3) out.push(["🥋","Combat skill",`Outfights ${yn} (${X.stats.skill} vs ${Y.stats.skill})`]);
+  if(sd("iq")>=3) out.push(["🧠",R.prep?"Prep time":"Battle IQ",`Outsmarts ${yn} (${X.stats.iq} vs ${Y.stats.iq})${R.prep?" — with prep time this matters a lot":""}`]);
+  const pk=peak(X,src()); if(pk.ap>eX.ap+0.5&&pk.form.id!==eX.form.id) out.push(["✨","Can still transform",`${pk.form.name} would take ${nm} to ${tierCode(pk.ap)}`]);
+  return out;
+}
+function debateHTML(a,ea,b,eb,R){
+  const s=k=>(+a.stats[k]||0)-(+b.stats[k]||0);
+  const F=[["💥","Attack",(ea.ap-eb.ap)*1.2],["⚡","Speed",R.speq?0:(ea.sp-eb.sp)*0.6],["🛡️","Durability",(ea.dur-eb.dur)*0.5],
+    ["🌀","Hax",R.nohax?0:s("hax")*(R.prep?0.4:0.25)],["🥋","Skill",s("skill")*0.15],["🧠","Intelligence",s("iq")*(R.prep?0.3:0.1)],
+    ["💪","Strength",s("str")*0.1],["🔋","Stamina",s("stam")*(R.tl?0.12:0.08)+(R.tl?((eb.form.tl?0.8:0)-(ea.form.tl?0.8:0)):0)],["📚","Experience",s("exp")*0.07]]
+    .filter(f=>Math.abs(f[2])>0.001).sort((x,y)=>Math.abs(y[2])-Math.abs(x[2]));
+  const max=Math.max(0.5,...F.map(f=>Math.abs(f[2])));
+  const wa=winConditions(a,ea,b,eb,R), wb=winConditions(b,eb,a,ea,R);
+  const list=(w,col)=>w.length?w.map(([i,t,d])=>`<div style="margin-top:8px"><b style="color:${col}">${i} ${esc(t)}</b><div class="small">${esc(d)}</div></div>`).join(""):`<div class="small" style="margin-top:8px">No clear win condition.</div>`;
+  const key=F[0];
+  return `<div class="card" style="margin-top:12px"><b>🗣️ Debate breakdown</b>
+    ${key?`<div class="small" style="margin-top:4px">Deciding factor: <b style="color:var(--text)">${key[0]} ${key[1]}</b> favors <b style="color:${key[2]>0?"var(--blue)":"var(--accent)"}">${esc(key[2]>0?a.name:b.name)}</b></div>`:""}
+    <div style="margin-top:10px">${F.map(([i,n,v])=>`<div class="cmp" style="margin:5px 0"><div class="l"><div class="bar"><i style="width:${v>0?v/max*100:0}%;background:var(--blue)"></i></div></div>
+      <div class="mid">${i} ${n}</div><div><div class="bar"><i style="width:${v<0?-v/max*100:0}%"></i></div></div></div>`).join("")}</div>
+    <div class="row" style="align-items:flex-start;margin-top:12px;gap:12px">
+      <div><div style="font-weight:700;color:var(--blue)">${esc(a.name)} wins if…</div>${list(wa,"var(--blue)")}</div>
+      <div><div style="font-weight:700;color:var(--accent)">${esc(b.name)} wins if…</div>${list(wb,"var(--accent)")}</div>
+    </div></div>`;
+}
+
+// ================= CALC BUILDER =================
+// Rock destruction values (J per cm³) commonly used for powerscaling calcs
+const ROCK=[["Fragmentation",8],["Violent fragmentation",69],["Pulverization",214]];
+const BODIES=[["The Moon",7.342e22,1.7374e6],["Earth",5.972e24,6.371e6],["Mars",6.417e23,3.3895e6],["Jupiter",1.898e27,6.9911e7],["The Sun",1.989e30,6.957e8]];
+const MOUNTAINS=[["Hill (100 m)",100],["Average mountain (1,000 m)",1000],["Mount Fuji (3,776 m)",3776],["Mount Everest (8,849 m)",8849]];
+const DIST=[["m",1],["km",1e3],["miles",1609.34],["Earth–Moon distance",3.844e8],["Earth–Sun distance",1.496e11],["light-years",9.461e15]];
+const TIME=[["ms",1e-3],["s",1],["min",60],["h",3600]];
+const MASS=[["kg",1],["tons",1e3]];
+const VEL=[["m/s",1],["km/h",1/3.6],["Mach",343],["% of light speed",2.998e6]];
+let calcType="crater", calcFeat=null, calcLast=null;
+function opts(arr,sel){ return arr.map((x,i)=>`<option value="${i}" ${i===sel?"selected":""}>${esc(x[0])}</option>`).join(""); }
+function openCalc(fromFeat){
+  calcFeat=fromFeat||null;
+  const types=[["crater","🕳️ Crater"],["mountain","⛰️ Mountain"],["speed","⚡ Speed"],["planet","🪐 Moon/Planet"],["kinetic","☄️ Kinetic"]];
+  let form="";
+  if(calcType==="crater") form=`<div class="small">Volume of a crater (spherical cap) × the energy to destroy rock.</div>
+    <div class="row"><div><label>Crater diameter (m)</label><input id="cD" type="number" inputmode="decimal" value="100"></div><div><label>Depth (m)</label><input id="cH" type="number" inputmode="decimal" value="20"></div></div>
+    <label>How destroyed?</label><select id="cM">${opts(ROCK,0)}</select>`;
+  if(calcType==="mountain") form=`<div class="small">A mountain as a cone with 30° slopes × the energy to destroy rock.</div>
+    <label>Mountain</label><select id="cP">${opts(MOUNTAINS,1)}</select>
+    <label>Or height (m)</label><input id="cH" type="number" inputmode="decimal" placeholder="optional">
+    <label>How destroyed?</label><select id="cM">${opts(ROCK,0)}</select>`;
+  if(calcType==="speed") form=`<div class="small">Distance travelled ÷ time taken.</div>
+    <div class="row"><div><label>Distance</label><input id="cD" type="number" inputmode="decimal" value="1"></div><div><label>Unit</label><select id="cDU">${opts(DIST,1)}</select></div></div>
+    <div class="row"><div><label>Time</label><input id="cT" type="number" inputmode="decimal" value="1"></div><div><label>Unit</label><select id="cTU">${opts(TIME,1)}</select></div></div>`;
+  if(calcType==="planet") form=`<div class="small">Gravitational binding energy (GBE): the energy to blow a body apart so it never reforms.</div>
+    <label>Body</label><select id="cB">${opts(BODIES,0)}<option value="c">Custom…</option></select>
+    <div class="row" id="cCust" style="display:none"><div><label>Mass (kg)</label><input id="cMs" type="number" value="7.342e22"></div><div><label>Radius (m)</label><input id="cR" type="number" value="1737400"></div></div>
+    <label>Portion destroyed (%)</label><input id="cF" type="number" inputmode="decimal" value="100">`;
+  if(calcType==="kinetic") form=`<div class="small">Kinetic energy: ½ × mass × speed².</div>
+    <div class="row"><div><label>Mass</label><input id="cMs" type="number" inputmode="decimal" value="1000"></div><div><label>Unit</label><select id="cMU">${opts(MASS,1)}</select></div></div>
+    <div class="row"><div><label>Speed</label><input id="cV" type="number" inputmode="decimal" value="10"></div><div><label>Unit</label><select id="cVU">${opts(VEL,2)}</select></div></div>`;
+  const chars=db.chars.slice().sort((x,y)=>x.name.localeCompare(y.name));
+  $("#calcBox").innerHTML=`<h2>🧮 Calc builder</h2>
+    <div class="chips">${types.map(([k,n])=>`<button class="chip ${calcType===k?"on":""}" data-ct="${k}">${n}</button>`).join("")}</div>
+    <div style="margin-top:10px">${form}</div>
+    <div class="calcout" id="cOut"></div>
+    ${calcFeat?`<button class="pri" id="cUse" style="width:100%;margin-top:10px">Use this in the feat</button>`
+      :(calcType!=="speed"&&chars.length?`<label>Save as a feat for</label><div class="row"><select id="cChar">${chars.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select><button class="pri sm" id="cSave" style="flex:none">Save</button></div>`:"")}
+    <div class="small" style="margin-top:10px">Values are standard approximations. Real calcs on the VS Battles Wiki may use more detail.</div>
+    <button id="cClose" style="width:100%;margin-top:10px">Close</button>`;
+  const B=$("#calcBox");
+  B.querySelectorAll("[data-ct]").forEach(x=>x.onclick=()=>{ calcType=x.dataset.ct; openCalc(calcFeat); });
+  B.querySelectorAll("input,select").forEach(x=>{ x.oninput=runCalc; x.onchange=runCalc; });
+  $("#cClose").onclick=()=>closeSheet("calcSheet");
+  if($("#cUse")) $("#cUse").onclick=()=>{ if(!calcLast||!calcLast.tons) return; $("#fVal").value=Number(calcLast.tons.toPrecision(4)); $("#fUnit").value=0;
+    if(!$("#fDesc").value.trim()) $("#fDesc").value=calcLast.label; updateCalc(); closeSheet("calcSheet"); };
+  if($("#cSave")) $("#cSave").onclick=()=>{ if(!calcLast||!calcLast.tons) return; const c=byId($("#cChar").value);
+    c.feats=c.feats||[]; c.feats.push({id:uid(),desc:calcLast.label,src:"Calc builder",formId:c.forms[0].id,tons:calcLast.tons,type:"feat"}); save(); toast("Saved to "+c.name+"'s feats"); };
+  runCalc(); openSheet("calcSheet");
+}
+function runCalc(){
+  const v=id=>parseFloat(($("#"+id)||{}).value), sel=id=>+(($("#"+id)||{}).value||0);
+  let J=null, label="", extra="", speed=null;
+  if(calcType==="crater"){ const d=v("cD"), h=v("cH"), m=ROCK[sel("cM")]; if(d>0&&h>0){ const r=d/2, vol=Math.PI*h*(3*r*r+h*h)/6; J=vol*1e6*m[1];
+      label=`Made a ${d.toLocaleString()} m wide, ${h.toLocaleString()} m deep crater (${m[0].toLowerCase()})`; extra=`Volume ≈ ${Number(vol.toPrecision(3)).toLocaleString()} m³`; } }
+  if(calcType==="mountain"){ let h=v("cH"); const pr=MOUNTAINS[sel("cP")]; const custom=h>0; if(!custom) h=pr[1]; const m=ROCK[sel("cM")];
+      const r=h/Math.tan(30*Math.PI/180), vol=Math.PI*r*r*h/3; J=vol*1e6*m[1];
+      label=`Destroyed ${custom?"a "+h.toLocaleString()+" m mountain":pr[0].replace(/ \(.*/,"")} (${m[0].toLowerCase()})`; extra=`Volume ≈ ${vol.toExponential(2).replace("e+","×10^")} m³`; }
+  if(calcType==="speed"){ const d=v("cD")*DIST[sel("cDU")][1], t=v("cT")*TIME[sel("cTU")][1]; if(d>0&&t>0){ speed=d/t;
+      label=`Moved ${v("cD")} ${DIST[sel("cDU")][0]} in ${v("cT")} ${TIME[sel("cTU")][0]}`; } }
+  if(calcType==="planet"){ const bi=$("#cB").value; $("#cCust").style.display=bi==="c"?"flex":"none";
+      const M=bi==="c"?v("cMs"):BODIES[+bi][1], R=bi==="c"?v("cR"):BODIES[+bi][2], f=Math.max(0,Math.min(100,v("cF")||100))/100;
+      if(M>0&&R>0){ J=3*6.674e-11*M*M/(5*R)*f; label=`Destroyed ${f<1?Math.round(f*100)+"% of ":""}${bi==="c"?"a custom body":BODIES[+bi][0]}`; } }
+  if(calcType==="kinetic"){ const m=v("cMs")*MASS[sel("cMU")][1], s=v("cV")*VEL[sel("cVU")][1]; if(m>0&&s>0){ J=0.5*m*s*s;
+      label=`Kinetic energy: ${v("cMs")} ${MASS[sel("cMU")][0]} at ${v("cV")} ${VEL[sel("cVU")][0]}`; } }
+  const out=$("#cOut");
+  if(speed!=null){ const p=posOfSpeed(speed); calcLast={label,speed};
+    out.innerHTML=`<div class="small">${Number(speed.toPrecision(3)).toLocaleString()} m/s · Mach ${Number((speed/343).toPrecision(3)).toLocaleString()} · ${(speed/2.998e8).toPrecision(2)}c</div><b style="color:${speedColor(p)}">${esc(speedName(p))}</b>`; return; }
+  if(J==null){ out.innerHTML="Fill in the numbers"; calcLast=null; return; }
+  const tons=J/4.184e9, p=posOfEnergy(tons); calcLast={label,tons};
+  out.innerHTML=`<div class="small">${extra?esc(extra)+" · ":""}${J.toExponential(2).replace("e+","×10^")} J</div><div class="small">${fmtTons(tons)} of TNT</div><b style="color:${tierColor(p)}">${esc(tierName(p))}</b>`;
 }
 
 // ================= SCALING CHAINS =================

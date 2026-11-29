@@ -170,7 +170,7 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
       <textarea id="backupBox" style="margin-top:10px;display:none" placeholder="Paste backup text here"></textarea>
       <button id="btnDoImport" class="pri" style="margin-top:8px;display:none;width:100%">Restore from pasted backup</button>
     </div>
-    <div class="small" style="text-align:center;margin:10px 0">Powerscaler 2.3 · tier energy values are approximate</div>
+    <div class="small" style="text-align:center;margin:10px 0">Powerscaler 2.4 · tier energy values are approximate</div>
   </section>
 </main>
 
@@ -370,7 +370,7 @@ function seedNaruto(){
   const forms=narutoForms();
   return newChar({name:"Naruto Uzumaki",verse:"Naruto",
     stats:{str:8,iq:6,hax:8,stam:10,skill:8,exp:9},
-    ratings:{own:{tier:T("6-A Continent"),speed:S("Hypersonic"),dur:T("6-A Continent")},
+    ratings:{own:{tier:T("5-C Moon"),speed:S("Massively Hypersonic"),dur:T("5-C Moon")},
              vsb:{tier:T("7-B City"),speed:S("Hypersonic"),dur:T("7-B City")},
              db:{tier:T("6-A Continent"),speed:S("Massively Hypersonic"),dur:T("6-A Continent")}},
     forms,
@@ -432,7 +432,13 @@ function load(){
   try{ const d=JSON.parse(localStorage.getItem(KEY)); if(d&&d.chars) return migrate(d); }catch(e){}
   return seed();
 }
-let db=load(); fixExampleNaruto(db); save();
+// v2.4: base Naruto is at least 5-C (fought fused Momoshiki with half his chakra)
+function fixExampleNaruto2(d){
+  if(d.fixNaruto2) return; d.fixNaruto2=true;
+  const c=d.chars.find(x=>x.name==="Naruto Uzumaki"&&/^Example entry\. Each multiplier/.test(x.notes||""));
+  if(c&&c.ratings.own.tier===T("6-A Continent")) c.ratings.own={tier:T("5-C Moon"),speed:S("Massively Hypersonic"),dur:T("5-C Moon")};
+}
+let db=load(); fixExampleNaruto(db); fixExampleNaruto2(db); save();
 function save(){ try{ localStorage.setItem(KEY,JSON.stringify(db)); }catch(e){ toast("Could not save — storage full? Try smaller pictures."); } }
 const byId=id=>db.chars.find(c=>c.id===id);
 const src=()=>db.settings.src||"own";

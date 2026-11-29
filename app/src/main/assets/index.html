@@ -95,6 +95,19 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
 .champ{text-align:center;padding:18px;border-radius:14px;background:linear-gradient(135deg,#3a2a10,#161a22);border:1px solid #5a4318;margin-top:14px}
 .champ .big{font-size:22px;font-weight:800;margin-top:4px}
 .picrow{display:flex;gap:12px;align-items:center}
+/* PC / wide screens: center the app and use sensible widths */
+@media (min-width:760px){
+  body{max-width:820px;margin:0 auto;padding-bottom:84px}
+  nav{left:50%;right:auto;width:820px;transform:translateX(-50%);border-left:1px solid var(--line);border-right:1px solid var(--line);border-radius:14px 14px 0 0}
+  nav button{font-size:13px}
+  .fab{right:calc(50% - 390px)}
+  .sheet{align-items:center;justify-content:center}
+  .sheet .box{max-width:680px;border-radius:18px;max-height:88vh}
+  button:hover{filter:brightness(1.15)}
+  .char:hover{border-color:#3a4356;cursor:pointer}
+  main{padding:16px 20px}
+}
+@media (min-width:1200px){ html{font-size:16px} }
 </style>
 </head>
 <body>
@@ -176,7 +189,7 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
       <textarea id="backupBox" style="margin-top:10px;display:none" placeholder="Paste backup text here"></textarea>
       <button id="btnDoImport" class="pri" style="margin-top:8px;display:none;width:100%">Restore from pasted backup</button>
     </div>
-    <div class="small" style="text-align:center;margin:10px 0">Powerscaler 3.0 · tier energy values are approximate</div>
+    <div class="small" style="text-align:center;margin:10px 0">Powerscaler 3.1 · tier energy values are approximate</div>
   </section>
 </main>
 
@@ -609,7 +622,7 @@ function showDetail(id){
     return `<tr><td>${sn}${sk===k?" ✓":""}</td><td style="color:${tierColor(r.tier+.5)}">${esc(TIERS[r.tier].split(" ")[0])}</td><td style="color:${tierColor(p.ap)}">${esc(tierCode(p.ap))}</td></tr>`;
   }).join("");
   const mineE=formsEff(c,"own"), e0=energyOf(mineE[0].ap);
-  const totalX=i=>{ const r=energyOf(mineE[i].ap)/e0; return isFinite(r)&&r>0?"×"+Number(r.toPrecision(3)).toLocaleString():"—"; };
+  const totalX=i=>{ const r=energyOf(mineE[i].ap)/e0; return !(isFinite(r)&&r>0)?"—":r>=1e9?"×"+r.toExponential(1).replace("e+","×10^"):"×"+Number(r.toPrecision(3)).toLocaleString(); };
   const formRows=effs.map(e=>`<tr><td>${esc(e.form.name)}${e.form.tl?" ⏱":""}<div class="small">${e.idx===0?"base":(e.form.apOv!=null&&e.form.apOv!==""?"set tier":"×"+(+e.form.mult||1)+" over "+esc(c.forms[e.idx-1].name))}${e.idx>0?" · total "+totalX(e.idx):""}</div></td>
     <td style="color:${tierColor(e.ap)}">${esc(tierName(e.ap))}<div class="small">${isFinite(energyOf(e.ap))?"≈ "+fmtTons(energyOf(e.ap)):""}</div></td><td>${esc(speedName(e.sp))}</td></tr>`).join("");
   const feats=(c.feats||[]).slice().sort((a,b)=>(b.tons||0)-(a.tons||0));
@@ -1699,6 +1712,7 @@ function shareCanvas(h,title,draw){
   draw(g,W);
   g.font="400 24px system-ui,sans-serif"; g.fillStyle="#5a6275"; g.fillText("Made with Powerscaler",60,h-40);
   const url=cv.toDataURL("image/png");
+  if(window.Desktop){ window.Desktop.saveImage(url.split(",")[1],title).then(ok=>{ if(ok) toast("Image saved"); }); return; }
   if(window.Android&&window.Android.shareImage){ window.Android.shareImage(url.split(",")[1],title); return; }
   $("#shareBox").innerHTML=`<h2>Share image</h2><div class="small">Long-press the picture to save or share it.</div>
     <img src="${url}" style="width:100%;border-radius:12px;margin-top:10px"><button id="shClose" style="width:100%;margin-top:10px">Close</button>`;
@@ -1766,7 +1780,8 @@ const httpCbs={};
 window.__httpCb=(id,status,body)=>{ const cb=httpCbs[id]; delete httpCbs[id]; if(cb) cb(status,body); };
 function httpPost(url,headers,body){
   return new Promise((resolve,reject)=>{
-    if(window.Android&&window.Android.httpPost){
+    if(window.Desktop){ window.Desktop.httpPost(url,headers,body).then(r=>resolve(r)).catch(reject); }
+    else if(window.Android&&window.Android.httpPost){
       const id=uid(); httpCbs[id]=(st,b)=>resolve({status:st,text:b});
       window.Android.httpPost(id,url,JSON.stringify(headers),body);
     } else fetch(url,{method:"POST",headers,body}).then(r=>r.text().then(t=>resolve({status:r.status,text:t}))).catch(reject);

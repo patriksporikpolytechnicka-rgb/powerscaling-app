@@ -1,0 +1,39 @@
+{
+  "name": "powerscaler",
+  "productName": "Powerscaler",
+  "version": "3.1.0",
+  "description": "Rank, compare and debate fictional characters",
+  "main": "main.js",
+  "author": "Powerscaler",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.powerscaler.app",
+    "productName": "Powerscaler",
+    "files": ["main.js", "preload.js", "app/**"],
+    "directories": { "output": "dist", "buildResources": "build" },
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "artifactName": "Powerscaler-Setup.exe"
+    },
+    "portable": {
+      "artifactName": "Powerscaler-Portable.exe"
+    }
+  }
+}

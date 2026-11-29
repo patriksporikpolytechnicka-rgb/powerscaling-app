@@ -7,33 +7,38 @@
 <style>
 :root{
   --bg:#0d0f14;--panel:#161a22;--panel2:#1e2430;--line:#2a3140;
-  --text:#e8ebf1;--dim:#8a93a6;--accent:#ff4d2e;--accent2:#ffb020;--good:#3ecf8e;--blue:#4da3ff;
+  --text:#e8ebf1;--dim:#8a93a6;--accent:#ff4d2e;--accent2:#ffb020;--good:#3ecf8e;--blue:#4da3ff;--purple:#b26bff;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px}
 body{padding-bottom:72px}
-header{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 16px 10px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+header .t{flex:1;min-width:0}
 header h1{margin:0;font-size:20px;letter-spacing:.5px}
 header h1 span{color:var(--accent)}
 .sub{color:var(--dim);font-size:12px;margin-top:2px}
+#srcSel{width:auto;flex:none;padding:7px 10px;font-size:13px;border-radius:20px;background:var(--panel2)}
 main{padding:12px 14px}
 .view{display:none}.view.on{display:block}
 input,select,textarea{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 12px;font-size:15px;font-family:inherit;outline:none}
 input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent);flex:none}
 textarea{min-height:70px;resize:vertical}
 label{display:block;font-size:12px;color:var(--dim);margin:12px 0 5px;text-transform:uppercase;letter-spacing:.6px}
 button{font-family:inherit;font-size:15px;border:0;border-radius:10px;padding:11px 14px;background:var(--panel2);color:var(--text);cursor:pointer}
 button.pri{background:var(--accent);color:#fff;font-weight:600}
 button.danger{background:#3a1717;color:#ff8a7a}
+button.sm{padding:6px 10px;font-size:13px}
 .row{display:flex;gap:8px;align-items:center}
 .row>*{flex:1}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
 .char{display:flex;gap:12px;align-items:center}
-.avatar{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex:none;color:#fff}
+.avatar{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex:none;color:#fff;background-size:cover;background-position:center}
 .char .info{flex:1;min-width:0}
 .char .name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.char .verse{color:var(--dim);font-size:13px}
-.tierbadge{font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px;background:var(--panel2);white-space:nowrap}
+.char .verse{color:var(--dim);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tierbadge{font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px;background:var(--panel2);white-space:nowrap;text-align:right}
+.tierbadge small{display:block;font-weight:400;color:var(--dim);font-size:10px}
 .empty{text-align:center;color:var(--dim);padding:40px 10px}
 .fab{position:fixed;right:18px;bottom:86px;width:56px;height:56px;border-radius:50%;background:var(--accent);color:#fff;font-size:30px;line-height:56px;text-align:center;padding:0;box-shadow:0 6px 20px rgba(255,77,46,.4);z-index:6}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--panel);border-top:1px solid var(--line);z-index:7}
@@ -44,17 +49,20 @@ nav button.on{color:var(--accent)}
 .sheet.on{display:flex}
 .sheet .box{background:var(--panel);width:100%;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px 28px}
 .sheet h2{margin:0 0 6px;font-size:18px}
+.sheet h3{margin:18px 0 4px;font-size:15px;color:var(--accent2)}
 .stat{display:flex;align-items:center;gap:10px;margin:6px 0}
-.stat span{width:92px;font-size:13px;color:var(--dim)}
+.stat span{width:100px;font-size:13px;color:var(--dim)}
 .stat input[type=range]{flex:1;padding:0;accent-color:var(--accent);background:none;border:0}
 .stat em{width:22px;text-align:right;font-style:normal;font-weight:600}
 .bar{height:8px;background:var(--panel2);border-radius:4px;overflow:hidden;flex:1}
 .bar i{display:block;height:100%;background:var(--accent)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.chip{background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:4px 10px;font-size:13px}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:5px 11px;font-size:13px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .tiergroup h3{margin:16px 0 8px;font-size:14px;display:flex;justify-content:space-between;align-items:center}
 .tiergroup h3 small{color:var(--dim);font-weight:400}
-.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.vsgrid{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.vsgrid select{margin-bottom:6px}
 .vsmid{font-weight:900;color:var(--accent);font-size:22px}
 .cmp{display:grid;grid-template-columns:1fr 84px 1fr;gap:6px;align-items:center;margin:7px 0;font-size:13px}
 .cmp .l{display:flex;justify-content:flex-end}
@@ -65,30 +73,46 @@ nav button.on{color:var(--accent)}
 .verdict .big{font-size:20px;font-weight:800;margin:4px 0}
 .meter{height:12px;border-radius:6px;overflow:hidden;display:flex;margin-top:10px}
 .meter i{display:block;height:100%}
-.hist .who{font-weight:600}
 .small{font-size:12px;color:var(--dim)}
-.detailstats .stat span{width:100px}
 .seg{display:flex;background:var(--panel2);border-radius:10px;padding:3px;gap:3px;margin-bottom:10px}
 .seg button{flex:1;padding:8px;font-size:13px;background:none;color:var(--dim)}
 .seg button.on{background:var(--accent);color:#fff}
+.formrow{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px}
+.formrow input,.formrow select{background:var(--bg);padding:9px 10px;font-size:14px}
+.formrow .lbl{font-size:11px;color:var(--dim);margin:6px 0 3px}
+table.ft{width:100%;border-collapse:collapse;font-size:13px}
+table.ft td,table.ft th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
+table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:uppercase}
+.tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;display:inline-block}
+.t-feat{background:#13351f;color:var(--good)}.t-statement{background:#132a40;color:var(--blue)}
+.t-hyperbole{background:#3a2a10;color:var(--accent2)}.t-outlier{background:#3a1717;color:#ff8a7a}
+.calcout{margin-top:10px;padding:10px;border-radius:10px;background:var(--bg);border:1px dashed var(--line);text-align:center}
+.calcout b{font-size:18px}
+.round{margin-top:12px}
+.round h4{margin:0 0 6px;font-size:13px;color:var(--accent2);text-transform:uppercase;letter-spacing:.6px}
+.match{display:flex;justify-content:space-between;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:14px}
+.match .lose{color:var(--dim);text-decoration:line-through}
+.champ{text-align:center;padding:18px;border-radius:14px;background:linear-gradient(135deg,#3a2a10,#161a22);border:1px solid #5a4318;margin-top:14px}
+.champ .big{font-size:22px;font-weight:800;margin-top:4px}
+.picrow{display:flex;gap:12px;align-items:center}
 </style>
 </head>
 <body>
 <header>
-  <h1>POWER<span>SCALER</span></h1>
-  <div class="sub" id="subtitle">Rank, compare and debate your characters</div>
+  <div class="t">
+    <h1>POWER<span>SCALER</span></h1>
+    <div class="sub" id="subtitle"></div>
+  </div>
+  <select id="srcSel"></select>
 </header>
 
 <main>
-  <!-- CHARACTERS -->
   <section class="view on" id="v-chars">
-    <div class="row" style="margin-bottom:10px">
-      <input id="search" placeholder="Search name, verse, ability…">
-    </div>
+    <div class="row" style="margin-bottom:10px"><input id="search" placeholder="Search name, verse, ability, form…"></div>
     <div class="row" style="margin-bottom:12px">
-      <select id="fVerse"><option value="">All verses</option></select>
+      <select id="fVerse"></select>
       <select id="sortBy">
-        <option value="tier">Sort: Tier</option>
+        <option value="tier">Sort: Peak tier</option>
         <option value="name">Sort: Name</option>
         <option value="power">Sort: Power score</option>
         <option value="recent">Sort: Newest</option>
@@ -97,30 +121,41 @@ nav button.on{color:var(--accent)}
     <div id="charList"></div>
   </section>
 
-  <!-- TIER LIST -->
   <section class="view" id="v-tiers">
     <div class="seg" id="tierMode">
       <button data-m="ap" class="on">Attack potency</button>
-      <button data-m="speed">Speed</button>
+      <button data-m="sp">Speed</button>
+      <button data-m="dur">Durability</button>
+    </div>
+    <div class="row" style="margin-bottom:6px">
+      <label style="margin:0;display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:14px;color:var(--text)">
+        <input type="checkbox" id="allForms"> Show every form separately</label>
     </div>
     <div id="tierList"></div>
   </section>
 
-  <!-- VERSUS -->
   <section class="view" id="v-vs">
-    <div class="vs">
-      <select id="vsA"></select>
-      <div class="vsmid">VS</div>
-      <select id="vsB"></select>
+    <div class="seg" id="vsMode">
+      <button data-m="1v1" class="on">1 vs 1</button>
+      <button data-m="tour">Tournament</button>
     </div>
-    <div class="row" style="margin-top:8px">
-      <button id="vsRandom">🎲 Random</button>
-      <button id="vsSwap">⇄ Swap</button>
+    <div id="vs1">
+      <div class="vsgrid">
+        <div><select id="vsA"></select><select id="vsAf"></select></div>
+        <div class="vsmid">VS</div>
+        <div><select id="vsB"></select><select id="vsBf"></select></div>
+      </div>
+      <div class="row" style="margin-top:4px">
+        <button id="vsRandom">🎲 Random</button>
+        <button id="vsSwap">⇄ Swap</button>
+      </div>
+      <label>Battle rules</label>
+      <div class="chips" id="rules"></div>
+      <div id="vsResult"></div>
     </div>
-    <div id="vsResult"></div>
+    <div id="vsTour" style="display:none"></div>
   </section>
 
-  <!-- HISTORY -->
   <section class="view" id="v-hist">
     <div id="histList"></div>
     <div class="card" style="margin-top:16px">
@@ -133,6 +168,7 @@ nav button.on{color:var(--accent)}
       <textarea id="backupBox" style="margin-top:10px;display:none" placeholder="Paste backup text here"></textarea>
       <button id="btnDoImport" class="pri" style="margin-top:8px;display:none;width:100%">Restore from pasted backup</button>
     </div>
+    <div class="small" style="text-align:center;margin:10px 0">Powerscaler 2.0 · tier energy values are approximate</div>
   </section>
 </main>
 
@@ -145,20 +181,34 @@ nav button.on{color:var(--accent)}
   <button data-v="hist"><b>📜</b>Battles</button>
 </nav>
 
-<!-- EDIT SHEET -->
+<!-- EDIT -->
 <div class="sheet" id="editSheet"><div class="box">
   <h2 id="editTitle">New character</h2>
-  <label>Name</label><input id="eName" placeholder="e.g. Goku">
-  <label>Verse / franchise</label><input id="eVerse" placeholder="e.g. Dragon Ball" list="verseList">
+  <div class="picrow" style="margin-top:10px">
+    <div class="avatar" id="ePic" style="width:64px;height:64px;font-size:24px">?</div>
+    <div style="flex:1">
+      <button id="ePicBtn" class="sm">📷 Choose picture</button>
+      <button id="ePicDel" class="sm" style="display:none">Remove</button>
+      <input type="file" id="ePicFile" accept="image/*" style="display:none">
+    </div>
+  </div>
+  <label>Name</label><input id="eName" placeholder="e.g. Naruto Uzumaki">
+  <label>Verse / franchise</label><input id="eVerse" placeholder="e.g. Naruto" list="verseList">
   <datalist id="verseList"></datalist>
-  <label>Key / form</label><input id="eKey" placeholder="e.g. Base, Ultra Instinct, End of series">
-  <label>Attack potency tier</label><select id="eTier"></select>
-  <label>Speed tier</label><select id="eSpeed"></select>
-  <label>Durability tier</label><select id="eDur"></select>
-  <label>Stats (1–10)</label>
+
+  <h3>Ratings (base form)</h3>
+  <div class="small">Enter the tier of the base form. Transformations add their boost on top. VS Battles and Death Battle are optional.</div>
+  <div id="eRatings"></div>
+
+  <h3>Forms & transformations</h3>
+  <div class="small">Multiplier is compared to the previous form (×50 = 50 times stronger). Or set the tier directly.</div>
+  <div id="eForms"></div>
+  <button id="eAddForm" style="width:100%;margin-top:8px">＋ Add form</button>
+
+  <h3>Stats (1–10)</h3>
   <div id="eStats"></div>
   <label>Abilities (comma separated)</label><input id="eAbil" placeholder="Regeneration, Teleportation, Time Stop">
-  <label>Feats & notes</label><textarea id="eNotes" placeholder="Best feats, calcs, weaknesses…"></textarea>
+  <label>Notes</label><textarea id="eNotes" placeholder="Weaknesses, win conditions…"></textarea>
   <div class="row" style="margin-top:16px">
     <button id="eCancel">Cancel</button>
     <button id="eSave" class="pri">Save</button>
@@ -166,10 +216,40 @@ nav button.on{color:var(--accent)}
   <button id="eDelete" class="danger" style="width:100%;margin-top:10px;display:none">Delete character</button>
 </div></div>
 
-<!-- DETAIL SHEET -->
 <div class="sheet" id="detailSheet"><div class="box" id="detailBox"></div></div>
 
-<!-- RECORD SHEET -->
+<!-- FEAT -->
+<div class="sheet" id="featSheet"><div class="box">
+  <h2>Add feat</h2>
+  <label>What happened</label><input id="fDesc" placeholder="e.g. Tanked Toneri's moon-splitting slash">
+  <label>Source</label><input id="fSrc" placeholder="e.g. The Last movie / Chapter 699">
+  <div class="row">
+    <div><label>Form</label><select id="fForm"></select></div>
+    <div><label>Type</label><select id="fType">
+      <option value="feat">Feat (shown)</option>
+      <option value="statement">Statement</option>
+      <option value="hyperbole">Hyperbole</option>
+      <option value="outlier">Outlier</option>
+    </select></div>
+  </div>
+  <h3>🧮 Feat calculator</h3>
+  <label>Quick pick</label>
+  <select id="fPreset"></select>
+  <label>Or enter energy</label>
+  <div class="row">
+    <input id="fVal" type="number" inputmode="decimal" placeholder="e.g. 355.31">
+    <select id="fUnit"></select>
+  </div>
+  <div class="calcout" id="fOut">Enter a number to see the tier</div>
+  <label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:14px;color:var(--text);margin-top:12px">
+    <input type="checkbox" id="fApply"> Set this form's tier (Mine) from this feat</label>
+  <div class="row" style="margin-top:14px">
+    <button id="fCancel">Cancel</button>
+    <button id="fSave" class="pri">Save feat</button>
+  </div>
+</div></div>
+
+<!-- RECORD -->
 <div class="sheet" id="recSheet"><div class="box">
   <h2>Record result</h2>
   <div class="small">Who wins in your opinion?</div>
@@ -183,7 +263,7 @@ nav button.on{color:var(--accent)}
 </div></div>
 
 <script>
-// ---------- Scales ----------
+// ================= SCALES =================
 const TIERS = [
   "10-C Below Average Human","10-B Human","10-A Athlete","9-C Street","9-B Wall","9-A Small Building",
   "8-C Building","8-B City Block","8-A Multi-City Block","7-C Town","7-B City","7-A Mountain",
@@ -192,78 +272,205 @@ const TIERS = [
   "3-A Universe","High 3-A Universe+","2-C Low Multiverse","2-B Multiverse","2-A Multiverse+",
   "1-C Complex Multiverse","1-B Hyperverse","1-A Outerverse","High 1-A Outerverse+","0 Boundless"
 ];
+// Approximate lower bound of each tier in tons of TNT (index 24 = upper cap of 3-A)
+const EB = [1e-9,1e-8,3e-8,6e-8,2.6e-6,5e-4,0.011,0.75,11,1e3,1e6,1e8,1e10,1e12,4.3e15,4.3e18,5e22,1e25,1e32,1e35,1e37,1e50,1e53,1e60,1e63];
+const ENERGY_MAX = 23; // tiers above 3-A are not reachable by multipliers
 const SPEEDS = [
   "Below Human","Human","Athletic Human","Peak Human","Superhuman","Subsonic","Transonic","Supersonic",
   "Hypersonic","High Hypersonic","Massively Hypersonic","Sub-Relativistic","Relativistic","Speed of Light",
   "FTL","Massively FTL","Massively FTL+","Infinite","Immeasurable","Irrelevant"
 ];
+// m/s lower bounds (index 17 = cap of MFTL+)
+const SB = [0.5,5,7,9,12,34,274,343,1715,3430,34300,2.998e6,3e7,2.99e8,3e8,3e9,3e11,3e13];
+const SPEED_MAX = 16;
 const STATS = [["str","Strength"],["iq","Intelligence"],["hax","Hax"],["stam","Stamina"],["skill","Combat skill"],["exp","Experience"]];
+const SOURCES = [["own","Mine"],["vsb","VS Battles"],["db","Death Battle"]];
 const COLORS = ["#ff4d2e","#ffb020","#3ecf8e","#4da3ff","#b26bff","#ff5fa2","#2ec5d3","#c0d84a"];
+const UNITS = [["t","tons TNT",1],["kt","kilotons",1e3],["Mt","megatons",1e6],["Gt","gigatons",1e9],["Tt","teratons",1e12],
+  ["Pt","petatons",1e15],["Et","exatons",1e18],["Zt","zettatons",1e21],["Yt","yottatons",1e24],["J","joules",1/4.184e9]];
+const PRESETS = [["Destroy a house",0.1],["Level a city block",3],["Destroy a town",5e3],["Destroy a city",1e7],
+  ["Destroy a mountain",1e9],["Sink an island",1e11],["Destroy a continent",1e17],["Destroy the Moon (GBE)",3e19],
+  ["Destroy Earth (GBE)",5.35e22],["Destroy the Sun (GBE)",1.6e32],["Destroy a solar system",1e36],["Destroy a galaxy",1e51],["Destroy a universe",1e61]];
+const RULES = [["speq","Speed equalized"],["nohax","No hax"],["prep","Prep time"],["tl","Time limits matter"]];
 
-// ---------- Storage ----------
-const KEY = "powerscaler.v1";
-let db = load();
+// ================= MATH =================
+function energyOf(pos){ const i=Math.floor(pos); if(i>ENERGY_MAX) return Infinity; return EB[i]*Math.pow(EB[i+1]/EB[i],pos-i); }
+function posOfEnergy(E){
+  if(!(E>0)) return 0; if(E<=EB[0]) return 0;
+  for(let i=ENERGY_MAX;i>=0;i--) if(E>=EB[i]) return Math.min(i+Math.log(E/EB[i])/Math.log(EB[i+1]/EB[i]), ENERGY_MAX+0.999);
+  return 0;
+}
+function speedOf(pos){ const i=Math.floor(pos); if(i>SPEED_MAX) return Infinity; return SB[i]*Math.pow(SB[i+1]/SB[i],pos-i); }
+function posOfSpeed(v){
+  if(!(v>0)||v<=SB[0]) return 0;
+  for(let i=SPEED_MAX;i>=0;i--) if(v>=SB[i]) return Math.min(i+Math.log(v/SB[i])/Math.log(SB[i+1]/SB[i]), SPEED_MAX+0.999);
+  return 0;
+}
+function boostAP(pos,ratio){ if(Math.floor(pos)>ENERGY_MAX||ratio===1) return pos; return posOfEnergy(energyOf(pos)*ratio); }
+function boostSP(pos,ratio){ if(Math.floor(pos)>SPEED_MAX||ratio===1) return pos; return posOfSpeed(speedOf(pos)*ratio); }
+const clampT = p=>Math.max(0,Math.min(TIERS.length-0.001,p));
+const clampS = p=>Math.max(0,Math.min(SPEEDS.length-0.001,p));
+
+// Effective positions of every form, for rating source `src`
+function formsEff(c,src){
+  const r=c.ratings.own;
+  const mine=[];
+  c.forms.forEach((f,k)=>{
+    if(k===0){ mine.push({ap:r.tier+.5,sp:r.speed+.5,dur:r.dur+.5}); return; }
+    const p=mine[k-1]; let ap,ratio;
+    if(f.apOv!=null && f.apOv!==""){
+      ap=+f.apOv+.5;
+      const e1=energyOf(p.ap), e2=energyOf(ap);
+      ratio = isFinite(e1)&&isFinite(e2) ? e2/e1 : 1;
+    } else { ratio=+f.mult||1; ap=boostAP(p.ap,ratio); }
+    const dur=boostAP(p.dur,ratio);
+    const sp = (f.spOv!=null && f.spOv!=="") ? +f.spOv+.5 : boostSP(p.sp,Math.sqrt(ratio));
+    mine.push({ap,sp,dur});
+  });
+  const rs = src!=="own" ? c.ratings[src] : null;
+  return c.forms.map((f,k)=>{
+    const m=mine[k];
+    if(!rs) return {form:f,idx:k,ap:m.ap,sp:m.sp,dur:m.dur,fallback:src!=="own"};
+    return {form:f,idx:k,fallback:false,
+      ap:clampT(rs.tier+.5+(m.ap-mine[0].ap)),
+      sp:clampS(rs.speed+.5+(m.sp-mine[0].sp)),
+      dur:clampT(rs.dur+.5+(m.dur-mine[0].dur))};
+  });
+}
+function peak(c,src){ return formsEff(c,src).reduce((a,b)=>b.ap>a.ap||(b.ap===a.ap&&b.sp>a.sp)?b:a); }
+const tierName = p=>TIERS[Math.floor(clampT(p))];
+const speedName = p=>SPEEDS[Math.floor(clampS(p))];
+const tierCode = p=>{ const n=tierName(p); return n.startsWith("High")? "High "+n.split(" ")[1] : n.split(" ")[0]; };
+function statSum(c){ return STATS.reduce((a,[k])=>a+(+c.stats?.[k]||0),0); }
+function powerScore(c,src){ const e=peak(c,src); return e.ap/TIERS.length*50 + e.sp/SPEEDS.length*25 + e.dur/TIERS.length*15 + statSum(c)/60*10; }
+
+// ================= STORAGE =================
+const KEY="powerscaler.v1";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+const T=n=>TIERS.indexOf(n), S=n=>SPEEDS.indexOf(n);
+
+function newChar(o){
+  const c={id:uid(),created:Date.now(),name:"",verse:"",img:"",abil:"",notes:"",
+    stats:{str:5,iq:5,hax:5,stam:5,skill:5,exp:5},
+    ratings:{own:{tier:4,speed:4,dur:4},vsb:null,db:null},
+    forms:[{id:uid(),name:"Base",mult:1,apOv:null,spOv:null,tl:false}],feats:[]};
+  return Object.assign(c,o||{});
+}
+function seedNaruto(){
+  const fB=uid(),fK=uid();
+  return newChar({name:"Naruto Uzumaki",verse:"Naruto",
+    stats:{str:8,iq:6,hax:8,stam:10,skill:8,exp:9},
+    ratings:{own:{tier:T("6-B Country"),speed:S("Hypersonic"),dur:T("6-B Country")},
+             vsb:{tier:T("7-B City"),speed:S("Hypersonic"),dur:T("7-B City")},
+             db:{tier:T("6-A Continent"),speed:S("Massively Hypersonic"),dur:T("6-A Continent")}},
+    forms:[{id:fB,name:"Base (adult)",mult:1,apOv:null,spOv:null,tl:false},
+      {id:uid(),name:"Sage Mode",mult:10,apOv:null,spOv:null,tl:false},
+      {id:fK,name:"Kurama Link Mode",mult:1,apOv:T("5-C Moon"),spOv:null,tl:false},
+      {id:uid(),name:"Six Paths Sage Mode",mult:5,apOv:null,spOv:null,tl:false},
+      {id:uid(),name:"Baryon Mode",mult:20,apOv:null,spOv:null,tl:true}],
+    abil:"Shadow Clones, Rasengan, Rasenshuriken, Sage Mode, Truth-Seeking Balls, Sensing, Lifespan drain (Baryon)",
+    notes:"Example entry. Baryon Mode has a short time limit.",
+    feats:[{id:uid(),desc:"Tanked Toneri's moon-splitting slash, then one-shot him",src:"The Last: Naruto the Movie",formId:fK,tons:3.5531e20,type:"feat"}]});
+}
+function seed(){
+  return {v:2,battles:[],settings:{src:"own",rules:{tl:true}},chars:[
+    seedNaruto(),
+    newChar({name:"Goku",verse:"Dragon Ball",stats:{str:9,iq:5,hax:4,stam:8,skill:10,exp:9},
+      ratings:{own:{tier:T("4-B Solar System"),speed:S("Massively FTL"),dur:T("4-B Solar System")},vsb:null,db:null},
+      forms:[{id:uid(),name:"Base (Super)",mult:1,apOv:null,spOv:null,tl:false},
+        {id:uid(),name:"Super Saiyan",mult:50,apOv:null,spOv:null,tl:false},
+        {id:uid(),name:"Super Saiyan Blue",mult:1,apOv:T("High 3-A Universe+"),spOv:S("Massively FTL+"),tl:false},
+        {id:uid(),name:"Mastered Ultra Instinct",mult:1,apOv:T("High 3-A Universe+"),spOv:S("Massively FTL+"),tl:true}],
+      abil:"Ki Manipulation, Flight, Instant Transmission, Ultra Instinct",notes:"Example entry — edit or delete it."}),
+    newChar({name:"Saitama",verse:"One Punch Man",stats:{str:10,iq:4,hax:2,stam:10,skill:6,exp:7},
+      ratings:{own:{tier:T("4-A Multi-Solar System"),speed:S("Massively FTL"),dur:T("4-A Multi-Solar System")},vsb:null,db:null},
+      forms:[{id:uid(),name:"Serious",mult:1,apOv:null,spOv:null,tl:false}],
+      abil:"Superhuman Physiology, Limitless Growth",notes:"Example entry — edit or delete it."}),
+    newChar({name:"Superman",verse:"DC Comics",stats:{str:9,iq:7,hax:3,stam:9,skill:7,exp:9},
+      ratings:{own:{tier:T("4-B Solar System"),speed:S("Massively FTL"),dur:T("4-B Solar System")},vsb:null,db:null},
+      forms:[{id:uid(),name:"Post-Crisis",mult:1,apOv:null,spOv:null,tl:false}],
+      abil:"Heat Vision, Freeze Breath, Flight, Solar Absorption",notes:"Weak to Kryptonite and magic. Example entry."})
+  ]};
+}
+function migrate(d){
+  if(d.v===2) return d;
+  // v1 -> v2
+  const out={v:2,battles:[],settings:{src:"own",rules:{tl:true}},chars:[]};
+  const idmap={};
+  (d.chars||[]).forEach(o=>{
+    if(o.name==="Naruto Uzumaki" && /Example entry/.test(o.notes||"")){ const n=seedNaruto(); idmap[o.id]=n.id; out.chars.push(n); return; }
+    const c=newChar({id:o.id,created:o.created||Date.now(),name:o.name,verse:o.verse||"",abil:o.abil||"",notes:o.notes||"",
+      stats:o.stats||undefined,ratings:{own:{tier:o.tier??4,speed:o.speed??4,dur:o.dur??o.tier??4},vsb:null,db:null}});
+    c.forms[0].name=o.key||"Base";
+    idmap[o.id]=c.id; out.chars.push(c);
+  });
+  (d.battles||[]).forEach(b=>{
+    if(!idmap[b.a]||!idmap[b.b]) return;
+    out.battles.push({...b,a:idmap[b.a],b:idmap[b.b],winner:b.winner==="draw"?"draw":idmap[b.winner],src:"own"});
+  });
+  return out;
+}
 function load(){
-  try{ const d = JSON.parse(localStorage.getItem(KEY)); if(d && d.chars) return d; }catch(e){}
+  try{ const d=JSON.parse(localStorage.getItem(KEY)); if(d&&d.chars) return migrate(d); }catch(e){}
   return seed();
 }
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){ alertBox("Could not save"); } }
-function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
-function seed(){
-  const mk=(name,verse,key,tier,speed,dur,st,abil,notes)=>({id:uid(),name,verse,key,tier,speed,dur,stats:st,abil,notes,created:Date.now()});
-  return { chars:[
-    mk("Goku","Dragon Ball","Super (Manga)",TIERS.indexOf("High 3-A Universe+"),SPEEDS.indexOf("Massively FTL+"),TIERS.indexOf("High 3-A Universe+"),{str:9,iq:5,hax:4,stam:8,skill:10,exp:9},"Ki Manipulation, Flight, Instant Transmission, Ultra Instinct","Example entry — edit or delete it."),
-    mk("Saitama","One Punch Man","Webcomic",TIERS.indexOf("4-A Multi-Solar System"),SPEEDS.indexOf("Massively FTL"),TIERS.indexOf("4-A Multi-Solar System"),{str:10,iq:4,hax:2,stam:10,skill:6,exp:7},"Superhuman Physiology, Limitless Growth","Example entry — edit or delete it."),
-    mk("Superman","DC Comics","Post-Crisis",TIERS.indexOf("4-B Solar System"),SPEEDS.indexOf("Massively FTL"),TIERS.indexOf("4-B Solar System"),{str:9,iq:7,hax:3,stam:9,skill:7,exp:9},"Heat Vision, Freeze Breath, Flight, Solar Absorption","Weak to Kryptonite and magic. Example entry."),
-    mk("Naruto Uzumaki","Naruto","Baryon Mode",TIERS.indexOf("6-C Island"),SPEEDS.indexOf("Massively Hypersonic"),TIERS.indexOf("6-C Island"),{str:8,iq:6,hax:7,stam:10,skill:8,exp:8},"Shadow Clones, Sage Mode, Rasengan, Kurama Chakra","Example entry — edit or delete it.")
-  ], battles:[] };
-}
+let db=load(); save();
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(db)); }catch(e){ toast("Could not save — storage full? Try smaller pictures."); } }
+const byId=id=>db.chars.find(c=>c.id===id);
+const src=()=>db.settings.src||"own";
+const srcName=k=>(SOURCES.find(s=>s[0]===k)||SOURCES[0])[1];
 
-// ---------- Helpers ----------
-const $ = s => document.querySelector(s);
-const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const byId = id => db.chars.find(c=>c.id===id);
+// ================= UI HELPERS =================
 function colorFor(s){ let h=0; for(const ch of s||"") h=(h*31+ch.charCodeAt(0))>>>0; return COLORS[h%COLORS.length]; }
-function tierColor(i){ const t=i/(TIERS.length-1); return `hsl(${Math.round(200-200*t)},85%,58%)`; }
+function tierColor(p){ const t=clampT(p)/(TIERS.length-1); return `hsl(${Math.round(200-200*t)},85%,58%)`; }
+function speedColor(p){ const t=clampS(p)/(SPEEDS.length-1); return `hsl(${Math.round(200-200*t)},85%,58%)`; }
 function initials(n){ return (n||"?").split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase(); }
+function avatar(c,size){
+  const st=size?`width:${size}px;height:${size}px;font-size:${Math.round(size*.38)}px;`:"";
+  return c.img ? `<div class="avatar" style="${st}background-image:url('${c.img}')"></div>`
+    : `<div class="avatar" style="${st}background:${colorFor(c.verse||c.name)}">${esc(initials(c.name))}</div>`;
+}
 function abilList(c){ return (c.abil||"").split(",").map(s=>s.trim()).filter(Boolean); }
-function statSum(c){ return STATS.reduce((a,[k])=>a+(+c.stats?.[k]||0),0); }
-function powerScore(c){
-  // tier is dominant, then speed and durability, stats as tiebreak
-  return c.tier*100/(TIERS.length-1)*0.5 + c.speed*100/(SPEEDS.length-1)*0.25 + c.dur*100/(TIERS.length-1)*0.15 + statSum(c)/60*100*0.10;
+function toast(msg){
+  const d=document.createElement("div"); d.textContent=msg;
+  d.style.cssText="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222a38;color:#fff;padding:10px 16px;border-radius:10px;z-index:50;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:90%;text-align:center";
+  document.body.appendChild(d); setTimeout(()=>d.remove(),2200);
 }
-function alertBox(msg){
-  const d=document.createElement("div");
-  d.textContent=msg;
-  d.style.cssText="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222a38;color:#fff;padding:10px 16px;border-radius:10px;z-index:50;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.5)";
-  document.body.appendChild(d); setTimeout(()=>d.remove(),2000);
+function fmtTons(t){
+  if(!isFinite(t)) return "∞";
+  if(t>=1e27) return t.toExponential(1).replace("e+","×10^")+" tons";
+  const u=[[1e24,"yottatons"],[1e21,"zettatons"],[1e18,"exatons"],[1e15,"petatons"],[1e12,"teratons"],[1e9,"gigatons"],[1e6,"megatons"],[1e3,"kilotons"],[1,"tons"]];
+  for(const [v,n] of u) if(t>=v) return (t/v).toLocaleString(undefined,{maximumFractionDigits:2})+" "+n;
+  return t.toExponential(2)+" tons";
 }
+function openSheet(id){ $("#"+id).classList.add("on"); }
+function closeSheet(id){ $("#"+id).classList.remove("on"); }
+document.querySelectorAll(".sheet").forEach(s=>s.addEventListener("click",e=>{ if(e.target===s) s.classList.remove("on"); }));
 
-// ---------- Navigation ----------
+// ================= NAV =================
 let view="chars";
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
+$("#srcSel").innerHTML=SOURCES.map(([k,n])=>`<option value="${k}">${n}</option>`).join("");
+$("#srcSel").value=src();
+$("#srcSel").onchange=e=>{ db.settings.src=e.target.value; save(); render(); toast("Using "+srcName(src())+" ratings"); };
 function go(v){
   view=v;
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));
   $("#fab").style.display = v==="chars"||v==="tiers" ? "block":"none";
-  const subs={chars:"Rank, compare and debate your characters",tiers:"Everyone, sorted by tier",vs:"Who would win?",hist:"Your recorded battles"};
-  $("#subtitle").textContent=subs[v];
-  render();
-  window.scrollTo(0,0);
+  render(); window.scrollTo(0,0);
 }
-function openSheet(id){ $("#"+id).classList.add("on"); }
-function closeSheet(id){ $("#"+id).classList.remove("on"); }
-document.querySelectorAll(".sheet").forEach(s=>s.addEventListener("click",e=>{ if(e.target===s) s.classList.remove("on"); }));
-window.handleBack = function(){
+window.handleBack=function(){
   const open=[...document.querySelectorAll(".sheet.on")];
   if(open.length){ open[open.length-1].classList.remove("on"); return true; }
   if(view!=="chars"){ go("chars"); return true; }
   return false;
 };
-
-// ---------- Render ----------
 function render(){
+  const subs={chars:"Rank, compare and debate your characters",tiers:"Everyone, sorted by tier",vs:"Who would win?",hist:"Your recorded battles"};
+  $("#subtitle").textContent=subs[view]+" · "+srcName(src());
   if(view==="chars") renderChars();
   if(view==="tiers") renderTiers();
   if(view==="vs") renderVs();
@@ -271,253 +478,430 @@ function render(){
 }
 function verses(){ return [...new Set(db.chars.map(c=>c.verse).filter(Boolean))].sort(); }
 
-function charCard(c){
+// ================= CHARACTERS =================
+function charCard(c,eff){
+  const e=eff||peak(c,src());
+  const fname = c.forms.length>1 ? e.form.name : "";
   return `<div class="card char" data-id="${c.id}">
-    <div class="avatar" style="background:${colorFor(c.verse||c.name)}">${esc(initials(c.name))}</div>
-    <div class="info"><div class="name">${esc(c.name)}</div>
-      <div class="verse">${esc(c.verse||"Unknown verse")}${c.key?" · "+esc(c.key):""}</div></div>
-    <div class="tierbadge" style="color:${tierColor(c.tier)}">${esc(TIERS[c.tier].split(" ")[0]==="High"?"High "+TIERS[c.tier].split(" ")[1]:TIERS[c.tier].split(" ")[0])}</div>
+    ${avatar(c)}
+    <div class="info"><div class="name">${esc(c.name)}${eff&&c.forms.length>1?` <span class="small">· ${esc(e.form.name)}</span>`:""}</div>
+      <div class="verse">${esc(c.verse||"Unknown verse")}${c.forms.length>1?` · ${c.forms.length} forms`:""}</div></div>
+    <div class="tierbadge" style="color:${tierColor(e.ap)}">${esc(tierCode(e.ap))}${!eff&&fname?`<small>${esc(fname)}</small>`:""}${e.fallback?`<small>no ${esc(srcName(src()))} rating</small>`:""}</div>
   </div>`;
 }
-function bindCards(root){ root.querySelectorAll(".char").forEach(el=>el.onclick=()=>showDetail(el.dataset.id)); }
-
+function bindCards(root){ root.querySelectorAll(".char[data-id]").forEach(el=>el.onclick=()=>showDetail(el.dataset.id)); }
 function renderChars(){
-  const vs=verses(), fv=$("#fVerse"), cur=fv.value;
-  fv.innerHTML='<option value="">All verses</option>'+vs.map(v=>`<option ${v===cur?"selected":""}>${esc(v)}</option>`).join("");
+  const fv=$("#fVerse"), cur=fv.value;
+  fv.innerHTML='<option value="">All verses</option>'+verses().map(v=>`<option ${v===cur?"selected":""}>${esc(v)}</option>`).join("");
   const q=$("#search").value.trim().toLowerCase();
   let list=db.chars.filter(c=>(!fv.value||c.verse===fv.value) &&
-    (!q || [c.name,c.verse,c.key,c.abil,c.notes].join(" ").toLowerCase().includes(q)));
-  const s=$("#sortBy").value;
-  list.sort((a,b)=> s==="name"?a.name.localeCompare(b.name) : s==="power"?powerScore(b)-powerScore(a) : s==="recent"?b.created-a.created : (b.tier-a.tier)||(b.speed-a.speed));
+    (!q||[c.name,c.verse,c.abil,c.notes,c.forms.map(f=>f.name).join(" ")].join(" ").toLowerCase().includes(q)));
+  const s=$("#sortBy").value, k=src();
+  const pk=new Map(list.map(c=>[c.id,peak(c,k)]));
+  list.sort((a,b)=> s==="name"?a.name.localeCompare(b.name) : s==="power"?powerScore(b,k)-powerScore(a,k)
+    : s==="recent"?b.created-a.created : (pk.get(b.id).ap-pk.get(a.id).ap)||(pk.get(b.id).sp-pk.get(a.id).sp));
   const el=$("#charList");
-  el.innerHTML = list.length ? list.map(charCard).join("") :
-    `<div class="empty">${db.chars.length?"No characters match.":"No characters yet.<br>Tap <b>+</b> to add your first one."}</div>`;
+  el.innerHTML=list.length?list.map(c=>charCard(c)).join(""):`<div class="empty">${db.chars.length?"No characters match.":"No characters yet.<br>Tap <b>+</b> to add your first one."}</div>`;
   bindCards(el);
 }
 $("#search").oninput=renderChars; $("#fVerse").onchange=renderChars; $("#sortBy").onchange=renderChars;
 
+// ================= TIERS =================
 let tierMode="ap";
 document.querySelectorAll("#tierMode button").forEach(b=>b.onclick=()=>{
-  tierMode=b.dataset.m;
-  document.querySelectorAll("#tierMode button").forEach(x=>x.classList.toggle("on",x===b));
-  renderTiers();
+  tierMode=b.dataset.m; document.querySelectorAll("#tierMode button").forEach(x=>x.classList.toggle("on",x===b)); renderTiers();
 });
+$("#allForms").onchange=renderTiers;
 function renderTiers(){
-  const scale = tierMode==="ap"?TIERS:SPEEDS, field = tierMode==="ap"?"tier":"speed";
+  const k=src(), all=$("#allForms").checked;
+  let entries=[];
+  db.chars.forEach(c=>{ if(all) formsEff(c,k).forEach(e=>entries.push({c,e})); else entries.push({c,e:peak(c,k)}); });
+  const scale = tierMode==="sp"?SPEEDS:TIERS, field=tierMode;
   let html="";
   for(let i=scale.length-1;i>=0;i--){
-    const group=db.chars.filter(c=>c[field]===i).sort((a,b)=>powerScore(b)-powerScore(a));
-    if(!group.length) continue;
-    const col = tierMode==="ap"?tierColor(i):`hsl(${Math.round(200-200*i/(SPEEDS.length-1))},85%,58%)`;
-    html+=`<div class="tiergroup"><h3><span style="color:${col}">${esc(scale[i])}</span><small>${group.length}</small></h3>${group.map(charCard).join("")}</div>`;
+    const g=entries.filter(x=>Math.floor(x.e[field])===i).sort((a,b)=>b.e[field]-a.e[field]||b.e.ap-a.e.ap);
+    if(!g.length) continue;
+    const col = tierMode==="sp"?speedColor(i+.5):tierColor(i+.5);
+    html+=`<div class="tiergroup"><h3><span style="color:${col}">${esc(scale[i])}</span><small>${g.length}</small></h3>${g.map(x=>charCard(x.c,x.e)).join("")}</div>`;
   }
   const el=$("#tierList");
-  el.innerHTML = html || `<div class="empty">Add characters to build your tier list.</div>`;
+  el.innerHTML=html||`<div class="empty">Add characters to build your tier list.</div>`;
   bindCards(el);
 }
 
-// ---------- Detail ----------
+// ================= DETAIL =================
 function showDetail(id){
   const c=byId(id); if(!c) return;
-  const wins=db.battles.filter(b=>b.winner===id).length;
-  const fights=db.battles.filter(b=>b.a===id||b.b===id).length;
+  const k=src(), effs=formsEff(c,k);
+  const wins=db.battles.filter(b=>b.winner===id).length, fights=db.battles.filter(b=>b.a===id||b.b===id).length;
+  const ratingRows=SOURCES.map(([sk,sn])=>{
+    const r=c.ratings[sk]; if(!r) return `<tr><td>${sn}</td><td colspan="2" class="small">not rated</td></tr>`;
+    const p=peak(c,sk);
+    return `<tr><td>${sn}${sk===k?" ✓":""}</td><td style="color:${tierColor(r.tier+.5)}">${esc(TIERS[r.tier].split(" ")[0])}</td><td style="color:${tierColor(p.ap)}">${esc(tierCode(p.ap))}</td></tr>`;
+  }).join("");
+  const formRows=effs.map(e=>`<tr><td>${esc(e.form.name)}${e.form.tl?" ⏱":""}<div class="small">${e.idx===0?"base":(e.form.apOv!=null&&e.form.apOv!==""?"set tier":"×"+(+e.form.mult||1))}</div></td>
+    <td style="color:${tierColor(e.ap)}">${esc(tierName(e.ap))}<div class="small">${isFinite(energyOf(e.ap))?"≈ "+fmtTons(energyOf(e.ap)):""}</div></td><td>${esc(speedName(e.sp))}</td></tr>`).join("");
+  const feats=(c.feats||[]).slice().sort((a,b)=>(b.tons||0)-(a.tons||0));
+  const bestFeat=feats.find(f=>f.type==="feat"&&f.tons);
   $("#detailBox").innerHTML=`
-    <div class="char" style="margin-bottom:10px">
-      <div class="avatar" style="background:${colorFor(c.verse||c.name)};width:56px;height:56px;font-size:22px">${esc(initials(c.name))}</div>
-      <div class="info"><h2 style="margin:0">${esc(c.name)}</h2><div class="verse">${esc(c.verse||"Unknown verse")}${c.key?" · "+esc(c.key):""}</div></div>
+    <div class="char" style="margin-bottom:10px">${avatar(c,60)}
+      <div class="info"><h2 style="margin:0">${esc(c.name)}</h2><div class="verse">${esc(c.verse||"Unknown verse")} · ${wins}W / ${fights-wins}L</div></div></div>
+    <div class="card"><div class="small" style="margin-bottom:4px">Ratings</div>
+      <table class="ft"><tr><th>Source</th><th>Base</th><th>Peak</th></tr>${ratingRows}</table></div>
+    <div class="card"><div class="small" style="margin-bottom:4px">Forms · ${esc(srcName(k))}${effs[0].fallback?" (no rating, using Mine)":""}</div>
+      <table class="ft"><tr><th>Form</th><th>Attack potency</th><th>Speed</th></tr>${formRows}</table>
+      <div class="small" style="margin-top:6px">⏱ = time-limited form. Durability follows attack potency.</div></div>
+    <div class="card"><div class="row" style="justify-content:space-between"><div class="small" style="flex:none">Feats & statements</div>
+      <button class="sm" id="dAddFeat" style="flex:none">＋ Add feat</button></div>
+      ${bestFeat?`<div style="margin:8px 0 4px">Best feat: <b style="color:${tierColor(posOfEnergy(bestFeat.tons))}">${esc(tierName(posOfEnergy(bestFeat.tons)))}</b></div>`:""}
+      ${feats.length?feats.map(f=>`<div style="border-top:1px solid var(--line);padding:8px 0">
+        <div class="row" style="justify-content:space-between"><span class="tag t-${f.type}" style="flex:none">${f.type.toUpperCase()}</span>
+        <button class="sm" data-delfeat="${f.id}" style="flex:none;padding:3px 9px">✕</button></div>
+        <div style="margin-top:4px">${esc(f.desc)}</div>
+        <div class="small">${esc(f.src||"")}${f.formId?" · "+esc((c.forms.find(x=>x.id===f.formId)||{}).name||""):""}${f.tons?" · "+fmtTons(f.tons)+" → "+esc(tierCode(posOfEnergy(f.tons))):""}</div></div>`).join("")
+        :`<div class="small" style="margin-top:8px">No feats yet. Add one and the calculator will tier it.</div>`}
     </div>
-    <div class="card">
-      <div class="small">Attack potency</div><div style="color:${tierColor(c.tier)};font-weight:700">${esc(TIERS[c.tier])}</div>
-      <div class="small" style="margin-top:8px">Speed</div><div style="font-weight:600">${esc(SPEEDS[c.speed])}</div>
-      <div class="small" style="margin-top:8px">Durability</div><div style="font-weight:600">${esc(TIERS[c.dur])}</div>
-      <div class="small" style="margin-top:8px">Power score · Record</div><div style="font-weight:600">${powerScore(c).toFixed(1)} · ${wins}W / ${fights-wins}L</div>
-    </div>
-    <div class="card detailstats">${STATS.map(([k,n])=>`<div class="stat"><span>${n}</span><div class="bar"><i style="width:${(c.stats?.[k]||0)*10}%"></i></div><em>${c.stats?.[k]||0}</em></div>`).join("")}</div>
+    <div class="card">${STATS.map(([sk,n])=>`<div class="stat"><span>${n}</span><div class="bar"><i style="width:${(c.stats?.[sk]||0)*10}%"></i></div><em>${c.stats?.[sk]||0}</em></div>`).join("")}</div>
     ${abilList(c).length?`<div class="card"><div class="small">Abilities</div><div class="chips">${abilList(c).map(a=>`<span class="chip">${esc(a)}</span>`).join("")}</div></div>`:""}
-    ${c.notes?`<div class="card"><div class="small">Feats & notes</div><div style="white-space:pre-wrap;margin-top:4px">${esc(c.notes)}</div></div>`:""}
-    <div class="row" style="margin-top:6px">
-      <button id="dVs">⚔️ Versus</button>
-      <button id="dEdit" class="pri">Edit</button>
-    </div>`;
+    ${c.notes?`<div class="card"><div class="small">Notes</div><div style="white-space:pre-wrap;margin-top:4px">${esc(c.notes)}</div></div>`:""}
+    <div class="row" style="margin-top:6px"><button id="dVs">⚔️ Versus</button><button id="dEdit" class="pri">Edit</button></div>`;
   $("#dEdit").onclick=()=>{ closeSheet("detailSheet"); openEdit(id); };
-  $("#dVs").onclick=()=>{ closeSheet("detailSheet"); vsA=id; if(vsB===id) vsB=null; go("vs"); };
+  $("#dVs").onclick=()=>{ closeSheet("detailSheet"); vs.a=id; vs.af=null; if(vs.b===id) vs.b=null; vsMode="1v1"; go("vs"); };
+  $("#dAddFeat").onclick=()=>openFeat(id);
+  $("#detailBox").querySelectorAll("[data-delfeat]").forEach(b=>b.onclick=()=>{
+    c.feats=c.feats.filter(f=>f.id!==b.dataset.delfeat); save(); showDetail(id);
+  });
   openSheet("detailSheet");
 }
 
-// ---------- Edit ----------
-let editing=null;
-$("#eTier").innerHTML=TIERS.map((t,i)=>`<option value="${i}">${esc(t)}</option>`).join("");
-$("#eDur").innerHTML=$("#eTier").innerHTML;
-$("#eSpeed").innerHTML=SPEEDS.map((t,i)=>`<option value="${i}">${esc(t)}</option>`).join("");
+// ================= EDIT =================
+let editing=null, draft=null;
+const tierOpts=(sel,blank)=>(blank?`<option value="">${blank}</option>`:"")+TIERS.map((t,i)=>`<option value="${i}" ${String(sel)===String(i)?"selected":""}>${esc(t)}</option>`).join("");
+const speedOpts=(sel,blank)=>(blank?`<option value="">${blank}</option>`:"")+SPEEDS.map((t,i)=>`<option value="${i}" ${String(sel)===String(i)?"selected":""}>${esc(t)}</option>`).join("");
 $("#eStats").innerHTML=STATS.map(([k,n])=>`<div class="stat"><span>${n}</span><input type="range" min="0" max="10" value="5" id="s_${k}"><em id="sv_${k}">5</em></div>`).join("");
 STATS.forEach(([k])=>$("#s_"+k).oninput=e=>$("#sv_"+k).textContent=e.target.value);
-$("#eTier").onchange=()=>{ if(!editing) $("#eDur").value=$("#eTier").value; };
 
+function renderRatingsEditor(){
+  $("#eRatings").innerHTML=SOURCES.map(([k,n])=>{
+    const r=draft.ratings[k];
+    if(k!=="own"&&!r) return `<div class="formrow"><div class="row"><b style="flex:1">${n}</b><button class="sm" data-addr="${k}" style="flex:none">＋ Add rating</button></div></div>`;
+    return `<div class="formrow"><div class="row"><b style="flex:1">${n}</b>${k!=="own"?`<button class="sm" data-delr="${k}" style="flex:none">Remove</button>`:""}</div>
+      <div class="lbl">Attack potency</div><select data-r="${k}" data-f="tier">${tierOpts(r.tier)}</select>
+      <div class="row"><div><div class="lbl">Speed</div><select data-r="${k}" data-f="speed">${speedOpts(r.speed)}</select></div>
+      <div><div class="lbl">Durability</div><select data-r="${k}" data-f="dur">${tierOpts(r.dur)}</select></div></div></div>`;
+  }).join("");
+  $("#eRatings").querySelectorAll("select[data-r]").forEach(s=>s.onchange=()=>{
+    const r=draft.ratings[s.dataset.r], f=s.dataset.f; const old=r.tier; r[f]=+s.value;
+    if(f==="tier"&&r.dur===old){ r.dur=r.tier; renderRatingsEditor(); }
+  });
+  $("#eRatings").querySelectorAll("[data-addr]").forEach(b=>b.onclick=()=>{ draft.ratings[b.dataset.addr]={...draft.ratings.own}; renderRatingsEditor(); });
+  $("#eRatings").querySelectorAll("[data-delr]").forEach(b=>b.onclick=()=>{ draft.ratings[b.dataset.delr]=null; renderRatingsEditor(); });
+}
+function renderFormsEditor(){
+  $("#eForms").innerHTML=draft.forms.map((f,i)=>`<div class="formrow">
+    <div class="row"><input data-fi="${i}" data-ff="name" value="${esc(f.name)}" placeholder="Form name">
+      ${i>0?`<button class="sm" data-up="${i}" style="flex:none">↑</button><button class="sm danger" data-delf="${i}" style="flex:none">✕</button>`:""}</div>
+    ${i===0?`<div class="small" style="margin-top:6px">Base form — uses the ratings above.</div>`:`
+    <div class="row"><div><div class="lbl">Multiplier ×</div><input type="number" inputmode="decimal" min="0" step="any" data-fi="${i}" data-ff="mult" value="${f.mult??1}"></div>
+      <div><div class="lbl">Or set AP tier</div><select data-fi="${i}" data-ff="apOv">${tierOpts(f.apOv??"","Auto (use ×)")}</select></div></div>
+    <div class="row"><div><div class="lbl">Speed</div><select data-fi="${i}" data-ff="spOv">${speedOpts(f.spOv??"","Auto (√×)")}</select></div>
+      <div><label style="margin:18px 0 0;display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:14px;color:var(--text)">
+        <input type="checkbox" data-fi="${i}" data-ff="tl" ${f.tl?"checked":""}> Time limit</label></div></div>`}
+  </div>`).join("");
+  $("#eForms").querySelectorAll("[data-fi]").forEach(el=>{
+    const ev=el.type==="checkbox"||el.tagName==="SELECT"?"onchange":"oninput";
+    el[ev]=()=>{ const f=draft.forms[+el.dataset.fi], k=el.dataset.ff;
+      if(k==="tl") f.tl=el.checked; else if(k==="mult") f.mult=parseFloat(el.value)||1;
+      else if(k==="apOv"||k==="spOv") f[k]=el.value===""?null:+el.value; else f[k]=el.value; };
+  });
+  $("#eForms").querySelectorAll("[data-delf]").forEach(b=>b.onclick=()=>{ draft.forms.splice(+b.dataset.delf,1); renderFormsEditor(); });
+  $("#eForms").querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>{ const i=+b.dataset.up; if(i<=1) return;
+    [draft.forms[i-1],draft.forms[i]]=[draft.forms[i],draft.forms[i-1]]; renderFormsEditor(); });
+}
+$("#eAddForm").onclick=()=>{ draft.forms.push({id:uid(),name:"Form "+(draft.forms.length+1),mult:2,apOv:null,spOv:null,tl:false}); renderFormsEditor(); };
+function renderPic(){
+  const p=$("#ePic");
+  if(draft.img){ p.style.backgroundImage=`url('${draft.img}')`; p.textContent=""; }
+  else { p.style.backgroundImage=""; p.style.background=colorFor(draft.verse||draft.name); p.textContent=initials(draft.name||"?"); }
+  $("#ePicDel").style.display=draft.img?"inline-block":"none";
+}
+$("#ePicBtn").onclick=()=>$("#ePicFile").click();
+$("#ePicDel").onclick=()=>{ draft.img=""; renderPic(); };
+$("#ePicFile").onchange=e=>{
+  const file=e.target.files[0]; if(!file) return;
+  const rd=new FileReader();
+  rd.onload=()=>{ const im=new Image(); im.onload=()=>{
+      const S=160, cv=document.createElement("canvas"); cv.width=S; cv.height=S;
+      const sc=Math.max(S/im.width,S/im.height), w=im.width*sc, h=im.height*sc;
+      cv.getContext("2d").drawImage(im,(S-w)/2,(S-h)/2,w,h);
+      draft.img=cv.toDataURL("image/jpeg",0.8); renderPic();
+    }; im.onerror=()=>toast("Couldn't read that picture"); im.src=rd.result; };
+  rd.readAsDataURL(file); e.target.value="";
+};
 $("#fab").onclick=()=>openEdit(null);
 function openEdit(id){
-  editing=id; const c=id?byId(id):null;
-  $("#editTitle").textContent=c?"Edit character":"New character";
-  $("#eName").value=c?.name||""; $("#eVerse").value=c?.verse||""; $("#eKey").value=c?.key||"";
-  $("#eTier").value=c?c.tier:4; $("#eSpeed").value=c?c.speed:4; $("#eDur").value=c?c.dur:4;
-  STATS.forEach(([k])=>{ const v=c?.stats?.[k]??5; $("#s_"+k).value=v; $("#sv_"+k).textContent=v; });
-  $("#eAbil").value=c?.abil||""; $("#eNotes").value=c?.notes||"";
-  $("#eDelete").style.display=c?"block":"none";
+  editing=id; const c=id?byId(id):newChar();
+  draft=JSON.parse(JSON.stringify(c));
+  $("#editTitle").textContent=id?"Edit character":"New character";
+  $("#eName").value=draft.name; $("#eVerse").value=draft.verse;
+  STATS.forEach(([k])=>{ const v=draft.stats?.[k]??5; $("#s_"+k).value=v; $("#sv_"+k).textContent=v; });
+  $("#eAbil").value=draft.abil||""; $("#eNotes").value=draft.notes||"";
+  $("#eDelete").style.display=id?"block":"none"; $("#eDelete").textContent="Delete character"; delArmed=false;
   $("#verseList").innerHTML=verses().map(v=>`<option value="${esc(v)}">`).join("");
-  openSheet("editSheet");
-  if(!c) setTimeout(()=>$("#eName").focus(),150);
+  renderPic(); renderRatingsEditor(); renderFormsEditor();
+  openSheet("editSheet"); $("#editSheet .box").scrollTop=0;
 }
+$("#eName").oninput=()=>{ draft.name=$("#eName").value; if(!draft.img) renderPic(); };
 $("#eCancel").onclick=()=>closeSheet("editSheet");
 $("#eSave").onclick=()=>{
-  const name=$("#eName").value.trim();
-  if(!name){ alertBox("Give the character a name"); return; }
-  const data={name,verse:$("#eVerse").value.trim(),key:$("#eKey").value.trim(),
-    tier:+$("#eTier").value,speed:+$("#eSpeed").value,dur:+$("#eDur").value,
-    stats:Object.fromEntries(STATS.map(([k])=>[k,+$("#s_"+k).value])),
-    abil:$("#eAbil").value.trim(),notes:$("#eNotes").value.trim()};
-  if(editing) Object.assign(byId(editing),data);
-  else db.chars.push({id:uid(),created:Date.now(),...data});
-  save(); closeSheet("editSheet"); render(); alertBox("Saved");
+  const name=$("#eName").value.trim(); if(!name){ toast("Give the character a name"); return; }
+  draft.name=name; draft.verse=$("#eVerse").value.trim();
+  draft.stats=Object.fromEntries(STATS.map(([k])=>[k,+$("#s_"+k).value]));
+  draft.abil=$("#eAbil").value.trim(); draft.notes=$("#eNotes").value.trim();
+  draft.forms.forEach((f,i)=>{ if(!f.name.trim()) f.name=i?"Form "+(i+1):"Base"; });
+  const ids=new Set(draft.forms.map(f=>f.id)); draft.feats=(draft.feats||[]).map(f=>ids.has(f.formId)?f:{...f,formId:draft.forms[0].id});
+  if(editing){ const i=db.chars.findIndex(c=>c.id===editing); db.chars[i]=draft; } else db.chars.push(draft);
+  save(); closeSheet("editSheet"); render(); toast("Saved");
 };
+let delArmed=false;
 $("#eDelete").onclick=()=>{
-  const c=byId(editing); if(!c) return;
-  if(!confirmDelete(c.name)) return;
+  if(!delArmed){ delArmed=true; $("#eDelete").textContent="Tap again to delete "+(draft.name||"character"); setTimeout(()=>{ delArmed=false; $("#eDelete").textContent="Delete character"; },3000); return; }
   db.chars=db.chars.filter(x=>x.id!==editing);
   db.battles=db.battles.filter(b=>b.a!==editing&&b.b!==editing);
-  if(vsA===editing) vsA=null; if(vsB===editing) vsB=null;
-  save(); closeSheet("editSheet"); render(); alertBox("Deleted");
+  if(vs.a===editing) vs.a=null; if(vs.b===editing) vs.b=null;
+  save(); closeSheet("editSheet"); render(); toast("Deleted");
 };
-let delArmed=null;
-function confirmDelete(name){
-  if(delArmed===editing){ delArmed=null; $("#eDelete").textContent="Delete character"; return true; }
-  delArmed=editing; $("#eDelete").textContent=`Tap again to delete ${name}`;
-  setTimeout(()=>{ delArmed=null; $("#eDelete").textContent="Delete character"; },3000);
-  return false;
-}
 
-// ---------- Versus ----------
-let vsA=null, vsB=null;
-function fillVsSelects(){
-  const opts=db.chars.slice().sort((a,b)=>a.name.localeCompare(b.name))
-    .map(c=>`<option value="${c.id}">${esc(c.name)}${c.key?" ("+esc(c.key)+")":""}</option>`).join("");
-  const ph='<option value="">— pick —</option>';
-  $("#vsA").innerHTML=ph+opts; $("#vsB").innerHTML=ph+opts;
-  if(vsA&&byId(vsA)) $("#vsA").value=vsA; else vsA=null;
-  if(vsB&&byId(vsB)) $("#vsB").value=vsB; else vsB=null;
+// ================= FEATS =================
+let featChar=null;
+$("#fUnit").innerHTML=UNITS.map(([k,n],i)=>`<option value="${i}">${n}</option>`).join("");
+$("#fPreset").innerHTML='<option value="">— choose a feat type —</option>'+PRESETS.map(([n,t],i)=>`<option value="${i}">${n}</option>`).join("");
+function featTons(){ const v=parseFloat($("#fVal").value); if(!(v>0)) return null; return v*UNITS[+$("#fUnit").value][2]; }
+function updateCalc(){
+  const t=featTons(), o=$("#fOut");
+  if(t==null){ o.innerHTML="Enter a number to see the tier"; return; }
+  const p=posOfEnergy(t);
+  o.innerHTML=`<div class="small">${fmtTons(t)} of TNT</div><b style="color:${tierColor(p)}">${esc(tierName(p))}</b>`;
 }
-$("#vsA").onchange=e=>{ vsA=e.target.value||null; renderVs(); };
-$("#vsB").onchange=e=>{ vsB=e.target.value||null; renderVs(); };
-$("#vsSwap").onclick=()=>{ [vsA,vsB]=[vsB,vsA]; renderVs(); };
-$("#vsRandom").onclick=()=>{
-  if(db.chars.length<2){ alertBox("Add at least 2 characters"); return; }
-  const ids=db.chars.map(c=>c.id).sort(()=>Math.random()-.5);
-  vsA=ids[0]; vsB=ids[1]; renderVs();
+$("#fVal").oninput=updateCalc; $("#fUnit").onchange=updateCalc;
+$("#fPreset").onchange=()=>{
+  const i=$("#fPreset").value; if(i==="") return;
+  $("#fVal").value=PRESETS[+i][1]; $("#fUnit").value=0;
+  if(!$("#fDesc").value.trim()) $("#fDesc").value=PRESETS[+i][0];
+  updateCalc();
 };
-function predict(a,b){
-  // Logistic on weighted differences — tier gaps dominate
-  const d = (a.tier-b.tier)*1.2 + (a.speed-b.speed)*0.6 + (a.dur-b.dur)*0.5
-          + (a.stats.hax-b.stats.hax)*0.25 + (a.stats.skill-b.stats.skill)*0.15
-          + (a.stats.iq-b.stats.iq)*0.1 + (a.stats.str-b.stats.str)*0.1 + (a.stats.stam-b.stats.stam)*0.08 + (a.stats.exp-b.stats.exp)*0.07;
+function openFeat(id){
+  featChar=id; const c=byId(id);
+  ["fDesc","fSrc","fVal"].forEach(k=>$("#"+k).value=""); $("#fPreset").value=""; $("#fUnit").value=0; $("#fType").value="feat"; $("#fApply").checked=false;
+  $("#fForm").innerHTML=c.forms.map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join("");
+  updateCalc(); openSheet("featSheet");
+}
+$("#fCancel").onclick=()=>closeSheet("featSheet");
+$("#fSave").onclick=()=>{
+  const c=byId(featChar); const desc=$("#fDesc").value.trim();
+  if(!desc){ toast("Describe the feat"); return; }
+  const tons=featTons(), formId=$("#fForm").value;
+  c.feats=c.feats||[];
+  c.feats.push({id:uid(),desc,src:$("#fSrc").value.trim(),formId,tons,type:$("#fType").value});
+  if($("#fApply").checked && tons){
+    const idx=Math.floor(posOfEnergy(tons)), fi=c.forms.findIndex(f=>f.id===formId);
+    if(fi===0){ const r=c.ratings.own; if(r.dur===r.tier) r.dur=idx; r.tier=idx; } else if(fi>0) c.forms[fi].apOv=idx;
+  }
+  save(); closeSheet("featSheet"); showDetail(featChar); render(); toast("Feat saved");
+};
+
+// ================= VERSUS =================
+let vs={a:null,af:null,b:null,bf:null}, vsMode="1v1";
+document.querySelectorAll("#vsMode button").forEach(b=>b.onclick=()=>{ vsMode=b.dataset.m; renderVs(); });
+function charOpts(sel){ return '<option value="">— pick —</option>'+db.chars.slice().sort((a,b)=>a.name.localeCompare(b.name))
+  .map(c=>`<option value="${c.id}" ${c.id===sel?"selected":""}>${esc(c.name)}</option>`).join(""); }
+function formOpts(c,sel){ if(!c) return '<option value="">—</option>';
+  const pk=peak(c,src()).form.id;
+  return c.forms.map(f=>`<option value="${f.id}" ${f.id===(sel||pk)?"selected":""}>${esc(f.name)}${f.id===pk?" ★":""}</option>`).join(""); }
+$("#vsA").onchange=e=>{ vs.a=e.target.value||null; vs.af=null; renderVs(); };
+$("#vsB").onchange=e=>{ vs.b=e.target.value||null; vs.bf=null; renderVs(); };
+$("#vsAf").onchange=e=>{ vs.af=e.target.value; renderVs(); };
+$("#vsBf").onchange=e=>{ vs.bf=e.target.value; renderVs(); };
+$("#vsSwap").onclick=()=>{ vs={a:vs.b,af:vs.bf,b:vs.a,bf:vs.af}; renderVs(); };
+$("#vsRandom").onclick=()=>{
+  if(db.chars.length<2){ toast("Add at least 2 characters"); return; }
+  const ids=db.chars.map(c=>c.id).sort(()=>Math.random()-.5);
+  const rf=c=>c.forms[Math.floor(Math.random()*c.forms.length)].id;
+  vs={a:ids[0],af:rf(byId(ids[0])),b:ids[1],bf:rf(byId(ids[1]))}; renderVs();
+};
+function rules(){ return db.settings.rules||{}; }
+function renderRules(){
+  $("#rules").innerHTML=RULES.map(([k,n])=>`<span class="chip ${rules()[k]?"on":""}" data-rule="${k}">${n}</span>`).join("");
+  $("#rules").querySelectorAll("[data-rule]").forEach(ch=>ch.onclick=()=>{
+    db.settings.rules=db.settings.rules||{}; db.settings.rules[ch.dataset.rule]=!db.settings.rules[ch.dataset.rule]; save(); renderVs();
+  });
+}
+function effOf(c,formId){ const all=formsEff(c,src()); return all.find(e=>e.form.id===formId)||peak(c,src()); }
+function predict(a,ea,b,eb,R){
+  R=R||rules();
+  const s=(k)=>(+a.stats[k]||0)-(+b.stats[k]||0);
+  let d=(ea.ap-eb.ap)*1.2 + (R.speq?0:(ea.sp-eb.sp)*0.6) + (ea.dur-eb.dur)*0.5
+    + (R.nohax?0:s("hax")*(R.prep?0.4:0.25)) + s("skill")*0.15 + s("iq")*(R.prep?0.3:0.1)
+    + s("str")*0.1 + s("stam")*(R.tl?0.12:0.08) + s("exp")*0.07;
+  if(R.tl){ if(ea.form.tl) d-=0.8; if(eb.form.tl) d+=0.8; }
   return 1/(1+Math.exp(-d/2.2));
 }
 function renderVs(){
-  fillVsSelects();
+  document.querySelectorAll("#vsMode button").forEach(x=>x.classList.toggle("on",x.dataset.m===vsMode));
+  $("#vs1").style.display=vsMode==="1v1"?"block":"none"; $("#vsTour").style.display=vsMode==="tour"?"block":"none";
+  if(vsMode==="tour"){ renderTour(); return; }
+  if(vs.a&&!byId(vs.a)) vs.a=null; if(vs.b&&!byId(vs.b)) vs.b=null;
+  const a=byId(vs.a), b=byId(vs.b);
+  $("#vsA").innerHTML=charOpts(vs.a); $("#vsB").innerHTML=charOpts(vs.b);
+  $("#vsAf").innerHTML=formOpts(a,vs.af); $("#vsBf").innerHTML=formOpts(b,vs.bf);
+  if(a) vs.af=$("#vsAf").value; if(b) vs.bf=$("#vsBf").value;
+  renderRules();
   const el=$("#vsResult");
   if(db.chars.length<2){ el.innerHTML=`<div class="empty">Add at least two characters to start a matchup.</div>`; return; }
-  const a=byId(vsA), b=byId(vsB);
   if(!a||!b){ el.innerHTML=`<div class="empty">Pick two characters, or tap 🎲 Random.</div>`; return; }
-  if(a.id===b.id){ el.innerHTML=`<div class="empty">Pick two different characters.</div>`; return; }
+  if(a.id===b.id&&vs.af===vs.bf){ el.innerHTML=`<div class="empty">Pick two different characters or forms.</div>`; return; }
+  const ea=effOf(a,vs.af), eb=effOf(b,vs.bf), R=rules();
   const row=(label,va,vb,max,ta,tb)=>{
-    const wa=va>vb?"win":"", wb=vb>va?"win":"";
-    return `<div class="cmp">
-      <div class="l"><div class="bar" style="max-width:100%"><i style="width:${va/max*100}%;background:var(--blue)"></i></div></div>
-      <div class="mid">${label}</div>
-      <div><div class="bar"><i style="width:${vb/max*100}%"></i></div></div>
-    </div>
-    <div class="cmp" style="margin-top:-4px"><div class="${wa}" style="text-align:right;font-size:12px">${esc(ta)}</div><div></div><div class="${wb}" style="font-size:12px">${esc(tb)}</div></div>`;
+    const wa=va>vb+1e-9?"win":"", wb=vb>va+1e-9?"win":"";
+    return `<div class="cmp"><div class="l"><div class="bar"><i style="width:${va/max*100}%;background:var(--blue)"></i></div></div>
+      <div class="mid">${label}</div><div><div class="bar"><i style="width:${vb/max*100}%"></i></div></div></div>
+      <div class="cmp" style="margin-top:-4px"><div class="${wa}" style="text-align:right;font-size:12px">${esc(ta)}</div><div></div><div class="${wb}" style="font-size:12px">${esc(tb)}</div></div>`;
   };
-  const p=predict(a,b), pa=Math.round(p*100), pb=100-pa;
-  const fav = Math.abs(pa-50)<6 ? null : (pa>50?a:b);
-  const margin=Math.max(pa,pb);
-  const word = !fav?"Toss-up":margin>=95?"Stomp":margin>=80?"Clear win":margin>=65?"Edge":"Slight edge";
-  const sharedRecord=db.battles.filter(x=>(x.a===a.id&&x.b===b.id)||(x.a===b.id&&x.b===a.id));
+  const p=predict(a,ea,b,eb,R), pa=Math.round(p*100), pb=100-pa;
+  const fav=Math.abs(pa-50)<6?null:(pa>50?a:b), m=Math.max(pa,pb);
+  const word=!fav?"Toss-up":m>=95?"Stomp":m>=80?"Clear win":m>=65?"Edge":"Slight edge";
+  const nA=a.name+(a.forms.length>1?" ("+ea.form.name+")":""), nB=b.name+(b.forms.length>1?" ("+eb.form.name+")":"");
+  const past=db.battles.filter(x=>(x.a===a.id&&x.b===b.id)||(x.a===b.id&&x.b===a.id));
+  const ruleTxt=RULES.filter(([k])=>R[k]).map(r=>r[1]).join(" · ");
   el.innerHTML=`
     <div class="card" style="margin-top:12px">
-      <div class="cmp" style="font-weight:700"><div style="text-align:right;color:var(--blue)">${esc(a.name)}</div><div></div><div style="color:var(--accent)">${esc(b.name)}</div></div>
-      ${row("AP",a.tier+1,b.tier+1,TIERS.length,TIERS[a.tier],TIERS[b.tier])}
-      ${row("Speed",a.speed+1,b.speed+1,SPEEDS.length,SPEEDS[a.speed],SPEEDS[b.speed])}
-      ${row("Durability",a.dur+1,b.dur+1,TIERS.length,TIERS[a.dur],TIERS[b.dur])}
-      ${STATS.map(([k,n])=>row(n,a.stats[k],b.stats[k],10,a.stats[k],b.stats[k])).join("")}
+      <div class="cmp" style="font-weight:700"><div style="text-align:right;color:var(--blue)">${esc(nA)}${ea.form.tl?" ⏱":""}</div><div></div><div style="color:var(--accent)">${esc(nB)}${eb.form.tl?" ⏱":""}</div></div>
+      ${row("AP",ea.ap,eb.ap,TIERS.length,tierName(ea.ap),tierName(eb.ap))}
+      ${row("Speed",ea.sp,eb.sp,SPEEDS.length,speedName(ea.sp)+(R.speq?" (eq.)":""),speedName(eb.sp)+(R.speq?" (eq.)":""))}
+      ${row("Durability",ea.dur,eb.dur,TIERS.length,tierName(ea.dur),tierName(eb.dur))}
+      ${STATS.map(([k,n])=>row(n,+a.stats[k],+b.stats[k],10,a.stats[k],b.stats[k])).join("")}
     </div>
     <div class="verdict">
-      <div class="small">Calculated verdict</div>
+      <div class="small">Calculated verdict · ${esc(srcName(src()))}${ruleTxt?" · "+esc(ruleTxt):""}</div>
       <div class="big">${fav?esc(fav.name)+" — "+word:"Too close to call"}</div>
       <div class="small">${esc(a.name)} ${pa}% · ${pb}% ${esc(b.name)}</div>
       <div class="meter"><i style="width:${pa}%;background:var(--blue)"></i><i style="width:${pb}%;background:var(--accent)"></i></div>
     </div>
-    ${sharedRecord.length?`<div class="small" style="margin-top:10px;text-align:center">Your past rulings: ${esc(a.name)} ${sharedRecord.filter(x=>x.winner===a.id).length} – ${sharedRecord.filter(x=>x.winner===b.id).length} ${esc(b.name)}${sharedRecord.some(x=>x.winner==="draw")?" · draws "+sharedRecord.filter(x=>x.winner==="draw").length:""}</div>`:""}
+    ${past.length?`<div class="small" style="margin-top:10px;text-align:center">Your past rulings: ${esc(a.name)} ${past.filter(x=>x.winner===a.id).length} – ${past.filter(x=>x.winner===b.id).length} ${esc(b.name)}</div>`:""}
     <button class="pri" id="vsRecord" style="width:100%;margin-top:12px">Record your verdict</button>`;
-  $("#vsRecord").onclick=()=>openRecord(a,b);
+  $("#vsRecord").onclick=()=>openRecord(a,ea,b,eb,pa);
 }
-let recPick=null;
-function openRecord(a,b){
-  recPick=null;
-  $("#recWho").innerHTML=[[a.id,a.name],["draw","Draw"],[b.id,b.name]]
-    .map(([id,n])=>`<button data-w="${id}">${esc(n)}</button>`).join("");
-  $("#recWho").querySelectorAll("button").forEach(btn=>btn.onclick=()=>{
-    recPick=btn.dataset.w;
-    $("#recWho").querySelectorAll("button").forEach(x=>x.classList.toggle("pri",x===btn));
-  });
-  $("#recNote").value="";
-  openSheet("recSheet");
+let rec=null;
+function openRecord(a,ea,b,eb,pa){
+  rec={a:a.id,af:ea.form.name,b:b.id,bf:eb.form.name,calc:pa,winner:null};
+  $("#recWho").innerHTML=[[a.id,a.name],["draw","Draw"],[b.id,b.name]].map(([id,n])=>`<button data-w="${id}">${esc(n)}</button>`).join("");
+  $("#recWho").querySelectorAll("button").forEach(btn=>btn.onclick=()=>{ rec.winner=btn.dataset.w;
+    $("#recWho").querySelectorAll("button").forEach(x=>x.classList.toggle("pri",x===btn)); });
+  $("#recNote").value=""; openSheet("recSheet");
 }
 $("#recCancel").onclick=()=>closeSheet("recSheet");
 $("#recSave").onclick=()=>{
-  if(!recPick){ alertBox("Pick a winner or draw"); return; }
-  db.battles.unshift({id:uid(),a:vsA,b:vsB,winner:recPick,note:$("#recNote").value.trim(),
-    calc:Math.round(predict(byId(vsA),byId(vsB))*100),date:Date.now()});
-  save(); closeSheet("recSheet"); alertBox("Battle saved"); renderVs();
+  if(!rec.winner){ toast("Pick a winner or draw"); return; }
+  db.battles.unshift({id:uid(),...rec,note:$("#recNote").value.trim(),src:src(),rules:RULES.filter(([k])=>rules()[k]).map(r=>r[1]),date:Date.now()});
+  save(); closeSheet("recSheet"); toast("Battle saved"); renderVs();
 };
 
-// ---------- History ----------
+// ================= TOURNAMENT =================
+let tour={sel:new Set(),mode:"sim",result:null};
+function renderTour(){
+  const el=$("#vsTour");
+  if(db.chars.length<3){ el.innerHTML=`<div class="empty">Add at least 3 characters to run a tournament.</div>`; return; }
+  [...tour.sel].forEach(id=>{ if(!byId(id)) tour.sel.delete(id); });
+  const list=db.chars.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  el.innerHTML=`
+    <div class="small">Each fighter uses their strongest form. Uses the rules from 1 vs 1 and the ${esc(srcName(src()))} ratings.</div>
+    <div class="seg" style="margin-top:10px" id="tMode">
+      <button data-m="sim" class="${tour.mode==="sim"?"on":""}">🎲 Simulate (upsets possible)</button>
+      <button data-m="fav" class="${tour.mode==="fav"?"on":""}">Favorite always wins</button></div>
+    <div class="row"><button class="sm" id="tAll">Select all</button><button class="sm" id="tR8">Random 8</button><button class="sm" id="tNone">Clear</button></div>
+    <div class="card" style="margin-top:10px;max-height:260px;overflow:auto">${list.map(c=>`
+      <label style="display:flex;gap:10px;align-items:center;margin:6px 0;text-transform:none;letter-spacing:0;font-size:15px;color:var(--text)">
+      <input type="checkbox" data-tc="${c.id}" ${tour.sel.has(c.id)?"checked":""}> ${esc(c.name)} <span class="small">${esc(tierCode(peak(c,src()).ap))}</span></label>`).join("")}</div>
+    <button class="pri" id="tRun" style="width:100%">Run tournament (${tour.sel.size} fighters)</button>
+    <div id="tOut"></div>`;
+  el.querySelectorAll("[data-tc]").forEach(cb=>cb.onchange=()=>{ cb.checked?tour.sel.add(cb.dataset.tc):tour.sel.delete(cb.dataset.tc); $("#tRun").textContent=`Run tournament (${tour.sel.size} fighters)`; });
+  el.querySelectorAll("#tMode button").forEach(b=>b.onclick=()=>{ tour.mode=b.dataset.m; renderTour(); });
+  $("#tAll").onclick=()=>{ tour.sel=new Set(db.chars.map(c=>c.id)); renderTour(); };
+  $("#tNone").onclick=()=>{ tour.sel=new Set(); tour.result=null; renderTour(); };
+  $("#tR8").onclick=()=>{ tour.sel=new Set(db.chars.map(c=>c.id).sort(()=>Math.random()-.5).slice(0,8)); renderTour(); };
+  $("#tRun").onclick=runTour;
+  if(tour.result) showTour();
+}
+function runTour(){
+  const ids=[...tour.sel].filter(byId);
+  if(ids.length<3){ toast("Pick at least 3 fighters"); return; }
+  let size=1; while(size<ids.length) size*=2;
+  let seeds=ids.sort(()=>Math.random()-.5);
+  // strongest fighters get byes
+  const byPower=ids.slice().sort((x,y)=>powerScore(byId(y),src())-powerScore(byId(x),src()));
+  const nBye=size-ids.length, byes=new Set(byPower.slice(0,nBye));
+  let slots=[]; const rest=seeds.filter(i=>!byes.has(i));
+  byPower.slice(0,nBye).forEach(i=>slots.push([i,null]));
+  for(let i=0;i<rest.length;i+=2) slots.push([rest[i],rest[i+1]]);
+  const rounds=[]; let cur=slots;
+  while(true){
+    const res=cur.map(([x,y])=>{
+      if(!y) return {a:x,b:null,w:x,p:100};
+      const A=byId(x),B=byId(y),ea=peak(A,src()),eb=peak(B,src());
+      const p=predict(A,ea,B,eb);
+      const w = tour.mode==="fav" ? (p>=0.5?x:y) : (Math.random()<p?x:y);
+      return {a:x,b:y,w,p:Math.round(p*100)};
+    });
+    rounds.push(res);
+    if(res.length===1) break;
+    const next=[]; for(let i=0;i<res.length;i+=2) next.push([res[i].w,res[i+1].w]);
+    cur=next;
+  }
+  tour.result=rounds; showTour();
+}
+function showTour(){
+  const rounds=tour.result, n=rounds.length;
+  const rname=i=>i===n-1?"Final":i===n-2?"Semifinals":i===n-3?"Quarterfinals":"Round "+(i+1);
+  const nm=id=>esc(byId(id)?.name||"?");
+  const champ=rounds[n-1][0].w;
+  $("#tOut").innerHTML=rounds.map((r,i)=>`<div class="round"><h4>${rname(i)}</h4>${r.map(m=>m.b?`
+    <div class="match"><span class="${m.w===m.a?"win":"lose"}">${nm(m.a)}</span><span class="small">${m.p}% – ${100-m.p}%</span><span class="${m.w===m.b?"win":"lose"}">${nm(m.b)}</span></div>`
+    :`<div class="match"><span class="win">${nm(m.a)}</span><span class="small">bye</span><span></span></div>`).join("")}</div>`).join("")+
+    `<div class="champ"><div class="small">🏆 Champion</div><div class="big">${nm(champ)}</div></div>`;
+}
+
+// ================= HISTORY =================
 function renderHist(){
   const el=$("#histList");
   if(!db.battles.length){ el.innerHTML=`<div class="empty">No battles recorded yet.<br>Go to ⚔️ Versus to start one.</div>`; return; }
   el.innerHTML=db.battles.map(bt=>{
-    const a=byId(bt.a), b=byId(bt.b); if(!a||!b) return "";
-    const w = bt.winner==="draw"?"Draw":(byId(bt.winner)?.name||"?");
-    const d=new Date(bt.date);
-    return `<div class="card hist">
-      <div class="row" style="justify-content:space-between"><div class="who">${esc(a.name)} <span style="color:var(--accent)">vs</span> ${esc(b.name)}</div>
-      <button data-del="${bt.id}" style="flex:none;padding:4px 10px;font-size:13px">✕</button></div>
+    const a=byId(bt.a),b=byId(bt.b); if(!a||!b) return "";
+    const w=bt.winner==="draw"?"Draw":(byId(bt.winner)?.name||"?");
+    const fa=bt.af&&a.forms.length>1?` (${esc(bt.af)})`:"", fb=bt.bf&&b.forms.length>1?` (${esc(bt.bf)})`:"";
+    return `<div class="card"><div class="row" style="justify-content:space-between"><div style="font-weight:600">${esc(a.name)}${fa} <span style="color:var(--accent)">vs</span> ${esc(b.name)}${fb}</div>
+      <button data-del="${bt.id}" class="sm" style="flex:none">✕</button></div>
       <div style="margin-top:4px">Winner: <span class="win">${esc(w)}</span> <span class="small">· calc gave ${esc(a.name)} ${bt.calc}%</span></div>
       ${bt.note?`<div class="small" style="margin-top:4px;white-space:pre-wrap">${esc(bt.note)}</div>`:""}
-      <div class="small" style="margin-top:4px">${d.toLocaleDateString()}</div>
-    </div>`;
+      <div class="small" style="margin-top:4px">${new Date(bt.date).toLocaleDateString()} · ${esc(srcName(bt.src||"own"))}${bt.rules&&bt.rules.length?" · "+esc(bt.rules.join(", ")):""}</div></div>`;
   }).join("");
-  el.querySelectorAll("[data-del]").forEach(btn=>btn.onclick=()=>{
-    db.battles=db.battles.filter(x=>x.id!==btn.dataset.del); save(); renderHist();
-  });
+  el.querySelectorAll("[data-del]").forEach(btn=>btn.onclick=()=>{ db.battles=db.battles.filter(x=>x.id!==btn.dataset.del); save(); renderHist(); });
 }
 
-// ---------- Backup ----------
+// ================= BACKUP =================
 $("#btnExport").onclick=()=>{
-  const txt=JSON.stringify(db);
-  const box=$("#backupBox"); box.style.display="block"; box.value=txt; box.select();
+  const txt=JSON.stringify(db), box=$("#backupBox");
+  box.style.display="block"; box.value=txt; box.select();
   let ok=false; try{ ok=document.execCommand("copy"); }catch(e){}
-  if(navigator.clipboard) navigator.clipboard.writeText(txt).then(()=>alertBox("Backup copied")).catch(()=>alertBox(ok?"Backup copied":"Select the text and copy it"));
-  else alertBox(ok?"Backup copied":"Select the text and copy it");
+  if(navigator.clipboard) navigator.clipboard.writeText(txt).then(()=>toast("Backup copied")).catch(()=>toast(ok?"Backup copied":"Select the text and copy it"));
+  else toast(ok?"Backup copied":"Select the text and copy it");
   $("#btnDoImport").style.display="none";
 };
-$("#btnImport").onclick=()=>{
-  const box=$("#backupBox"); box.style.display="block"; box.value=""; box.focus();
-  $("#btnDoImport").style.display="block";
-};
+$("#btnImport").onclick=()=>{ const box=$("#backupBox"); box.style.display="block"; box.value=""; box.focus(); $("#btnDoImport").style.display="block"; };
 $("#btnDoImport").onclick=()=>{
-  try{
-    const d=JSON.parse($("#backupBox").value);
-    if(!d||!Array.isArray(d.chars)||!Array.isArray(d.battles)) throw 0;
-    db=d; save(); alertBox("Backup restored"); $("#backupBox").style.display="none"; $("#btnDoImport").style.display="none"; render();
-  }catch(e){ alertBox("That doesn't look like a valid backup"); }
+  try{ const d=JSON.parse($("#backupBox").value); if(!d||!Array.isArray(d.chars)) throw 0;
+    db=migrate(d); if(!db.settings) db.settings={src:"own",rules:{tl:true}}; save();
+    $("#srcSel").value=src(); toast("Backup restored"); $("#backupBox").style.display="none"; $("#btnDoImport").style.display="none"; render();
+  }catch(e){ toast("That doesn't look like a valid backup"); }
 };
 
 go("chars");

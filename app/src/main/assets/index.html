@@ -42,7 +42,7 @@ button.sm{padding:6px 10px;font-size:13px}
 .empty{text-align:center;color:var(--dim);padding:40px 10px}
 .fab{position:fixed;right:18px;bottom:86px;width:56px;height:56px;border-radius:50%;background:var(--accent);color:#fff;font-size:30px;line-height:56px;text-align:center;padding:0;box-shadow:0 6px 20px rgba(255,77,46,.4);z-index:6}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--panel);border-top:1px solid var(--line);z-index:7}
-nav button{flex:1;background:none;border-radius:0;padding:10px 0 12px;color:var(--dim);font-size:12px}
+nav button{flex:1;background:none;border-radius:0;padding:10px 0 12px;color:var(--dim);font-size:11px}
 nav button b{display:block;font-size:20px;margin-bottom:2px}
 nav button.on{color:var(--accent)}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:none;align-items:flex-end}
@@ -156,6 +156,8 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
     <div id="vsTour" style="display:none"></div>
   </section>
 
+  <section class="view" id="v-oc"></section>
+
   <section class="view" id="v-hist">
     <div id="histList"></div>
     <div class="card" style="margin-top:16px">
@@ -168,7 +170,7 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
       <textarea id="backupBox" style="margin-top:10px;display:none" placeholder="Paste backup text here"></textarea>
       <button id="btnDoImport" class="pri" style="margin-top:8px;display:none;width:100%">Restore from pasted backup</button>
     </div>
-    <div class="small" style="text-align:center;margin:10px 0">Powerscaler 2.0 · tier energy values are approximate</div>
+    <div class="small" style="text-align:center;margin:10px 0">Powerscaler 2.1 · tier energy values are approximate</div>
   </section>
 </main>
 
@@ -178,6 +180,7 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
   <button data-v="chars" class="on"><b>👤</b>Characters</button>
   <button data-v="tiers"><b>📊</b>Tiers</button>
   <button data-v="vs"><b>⚔️</b>Versus</button>
+  <button data-v="oc"><b>🧬</b>My OC</button>
   <button data-v="hist"><b>📜</b>Battles</button>
 </nav>
 
@@ -250,6 +253,8 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
 </div></div>
 
 <!-- RECORD -->
+<div class="sheet" id="ocSheet"><div class="box" id="ocBox"></div></div>
+
 <div class="sheet" id="recSheet"><div class="box">
   <h2>Record result</h2>
   <div class="small">Who wins in your opinion?</div>
@@ -469,12 +474,13 @@ window.handleBack=function(){
   return false;
 };
 function render(){
-  const subs={chars:"Rank, compare and debate your characters",tiers:"Everyone, sorted by tier",vs:"Who would win?",hist:"Your recorded battles"};
+  const subs={chars:"Rank, compare and debate your characters",tiers:"Everyone, sorted by tier",vs:"Who would win?",hist:"Your recorded battles",oc:"Grow your OC from zero"};
   $("#subtitle").textContent=subs[view]+" · "+srcName(src());
   if(view==="chars") renderChars();
   if(view==="tiers") renderTiers();
   if(view==="vs") renderVs();
   if(view==="hist") renderHist();
+  if(view==="oc") renderOC();
 }
 function verses(){ return [...new Set(db.chars.map(c=>c.verse).filter(Boolean))].sort(); }
 
@@ -903,6 +909,238 @@ $("#btnDoImport").onclick=()=>{
     $("#srcSel").value=src(); toast("Backup restored"); $("#backupBox").style.display="none"; $("#btnDoImport").style.display="none"; render();
   }catch(e){ toast("That doesn't look like a valid backup"); }
 };
+
+// ================= OC MODE =================
+// Generic training enemies so a 10-C OC has someone to beat on the way up
+function npc(id,name,tier,speed,stats,abil,forms){
+  return {id:"npc_"+id,npc:true,name,verse:"Training grounds",img:"",abil,notes:"",stats,
+    ratings:{own:{tier:T(tier),speed:S(speed),dur:T(tier)},vsb:null,db:null},
+    forms:[{id:"npc_"+id+"_0",name:"Base",mult:1,apOv:null,spOv:null,tl:false}].concat((forms||[]).map((f,i)=>({id:"npc_"+id+"_"+(i+1),name:f[0],mult:f[1],apOv:null,spOv:null,tl:!!f[2]}))),feats:[]};
+}
+const st=(a,b,c,d,e,f)=>({str:a,iq:b,hax:c,stam:d,skill:e,exp:f});
+const NPCS=[
+  npc(1,"Stray Dog","10-C Below Average Human","Human",st(2,1,1,3,2,1),"Bite"),
+  npc(2,"Street Thug","10-B Human","Human",st(3,2,1,3,2,2),"Brass Knuckle Punch, Dirty Kick"),
+  npc(3,"Martial Arts Student","10-A Athlete","Athletic Human",st(3,3,1,4,4,2),"Palm Strike, Spinning Kick"),
+  npc(4,"Bandit Leader","9-C Street","Peak Human",st(4,4,2,4,4,4),"Twin Dagger Combo, Smoke Bomb"),
+  npc(5,"Heavyweight Champion","9-B Wall","Peak Human",st(6,3,1,6,6,6),"Haymaker, Iron Body"),
+  npc(6,"Rogue Swordsman","9-A Small Building","Superhuman",st(5,5,2,5,7,6),"Iai Slash, Wind Blade",[["Demon Blade Stance",5]]),
+  npc(7,"Cave Troll","8-C Building","Superhuman",st(7,1,2,7,3,4),"Boulder Throw, Regeneration"),
+  npc(8,"Battle Mage","8-B City Block","Subsonic",st(4,7,6,4,5,6),"Fireball, Teleportation, Barrier"),
+  npc(9,"Giant Beast","8-A Multi-City Block","Transonic",st(8,2,3,8,4,5),"Shockwave Roar, Tail Sweep",[["Berserk",10,true]]),
+  npc(10,"Demon General","7-C Town","Supersonic",st(7,6,6,7,7,8),"Hellfire, Shadow Bind",[["True Demon Form",10]]),
+  npc(11,"Ancient Dragon","7-A Mountain","Hypersonic",st(9,7,6,9,6,9),"Dragon Breath, Flight, Scale Armor",[["Elder Dragon Awakening",50]]),
+  npc(12,"Sea Titan","6-C Island","Hypersonic",st(10,4,5,10,5,9),"Tidal Wave, Whirlpool",[["Abyss Form",20,true]])
+];
+const npcById=id=>NPCS.find(n=>n.id===id);
+const anyChar=id=>byId(id)||npcById(id);
+
+function newOC(name){
+  return {name:name||"My OC",img:"",ap:0.5,sp:0.5,dur:0.5,stats:st(1,1,1,1,1,1),abil:[],forms:[],
+    wins:0,losses:0,log:[],luck:1,created:Date.now()};
+}
+// OC's effective stats in every form it knows
+function ocEffs(oc){
+  const base={form:{id:"base",name:"Base",tl:false},ap:oc.ap,sp:oc.sp,dur:oc.dur};
+  return [base].concat(oc.forms.map((f,i)=>({form:{id:"f"+i,name:f.name,tl:f.tl},
+    ap: f.ratio ? boostAP(oc.ap,f.ratio) : clampT(oc.ap+(f.dAp||0)),
+    sp: f.spRatio ? boostSP(oc.sp,f.spRatio) : clampS(oc.sp+(f.dSp||0)),
+    dur: f.ratio ? boostAP(oc.dur,f.ratio) : clampT(oc.dur+(f.dAp||0))})));
+}
+// Odds (1 in N) of learning a move. Stronger = rarer.
+//   ability: ~1 in 100,000 at tier 4 (Goku base)  ·  form: ~1 in 100,000,000 at tier 5 (Baryon Mode)
+const abilityOdds=pos=>Math.max(10,Math.round(Math.pow(10,2+pos/6)));
+const formOdds=pos=>Math.max(100,Math.round(Math.pow(10,4+pos/4)));
+function fmtOdds(n){ return "1 in "+Number(n.toPrecision(2)).toLocaleString(); }
+function learnables(oc,opp,oppForm){
+  const effs=formsEff(opp,opp.npc?"own":src()), mine=formsEff(opp,"own");
+  const used=effs.find(e=>e.form.id===oppForm)||effs[0];
+  const known=new Set(oc.abil.map(a=>a.toLowerCase())), knownF=new Set(oc.forms.map(f=>(f.name+"|"+f.from).toLowerCase()));
+  const L=[];
+  abilList(opp).forEach(a=>{ if(!known.has(a.toLowerCase())) L.push({kind:"ability",name:a,odds:abilityOdds(used.ap)}); });
+  const usedIdx=used.idx;
+  opp.forms.forEach((f,i)=>{
+    if(i===0||i>usedIdx) return;           // can only learn forms the enemy actually reached
+    if(knownF.has((f.name+"|"+opp.name).toLowerCase())) return;
+    const e=effs[i], m0=mine[0], mi=mine[i];
+    const e1=energyOf(m0.ap), e2=energyOf(mi.ap), s1=speedOf(m0.sp), s2=speedOf(mi.sp);
+    L.push({kind:"form",name:f.name,odds:formOdds(e.ap),tl:f.tl,
+      ratio:isFinite(e1)&&isFinite(e2)?e2/e1:null, spRatio:isFinite(s1)&&isFinite(s2)?s2/s1:null,
+      dAp:mi.ap-m0.ap, dSp:mi.sp-m0.sp});
+  });
+  return L;
+}
+let ocSel={opp:null,form:null,ocForm:null};
+function ocFightOnce(oc,opp,oppForm,ocFormId){
+  const oe=ocEffs(oc), ocE=oe.find(e=>e.form.id===ocFormId)||oe.reduce((a,b)=>b.ap>a.ap?b:a);
+  const effs=formsEff(opp,opp.npc?"own":src()), oppE=effs.find(e=>e.form.id===oppForm)||effs[0];
+  const ocChar={stats:oc.stats};
+  const p=predict(ocChar,ocE,opp,oppE,{tl:true});
+  const won=Math.random()<p;
+  const before={ap:oc.ap,sp:oc.sp,dur:oc.dur};
+  const res={won,p,oppName:opp.name+(opp.forms.length>1?" ("+oppE.form.name+")":""),learned:[],statUp:null};
+  if(won){
+    oc.wins++;
+    // grow toward (and slightly past) the enemy you beat; beating weaker enemies gives nothing
+    const gain=(mineV,theirs,clamp)=>{ const g=0.2+Math.max(0,theirs-mineV)*0.35; return clamp(Math.max(mineV,Math.min(mineV+g,theirs+0.3))); };
+    oc.ap=gain(oc.ap,oppE.ap,clampT); oc.sp=gain(oc.sp,oppE.sp,clampS); oc.dur=gain(oc.dur,oppE.dur,clampT);
+    // the stat where the enemy was best grows
+    const keys=STATS.map(s=>s[0]).filter(k=>oc.stats[k]<10);
+    if(keys.length){ keys.sort((x,y)=>(opp.stats[y]-oc.stats[y])-(opp.stats[x]-oc.stats[x])); const k=keys[0]; oc.stats[k]++; res.statUp=k; }
+    learnables(oc,opp,oppForm).forEach(m=>{
+      const chance=Math.min(1,(oc.luck||1)/m.odds);
+      if(Math.random()<chance){
+        if(m.kind==="ability"){ oc.abil.push(m.name); if(oc.stats.hax<10) oc.stats.hax++; }
+        else oc.forms.push({name:m.name,from:opp.name,tl:m.tl,ratio:m.ratio,spRatio:m.spRatio,dAp:m.dAp,dSp:m.dSp});
+        res.learned.push(m);
+      }
+    });
+  } else {
+    oc.losses++;
+    const lg=(m,t,d)=>Math.max(m,Math.min(m+d,t));
+    oc.ap=lg(oc.ap,oppE.ap,0.03); oc.sp=lg(oc.sp,oppE.sp,0.03); oc.dur=lg(oc.dur,oppE.dur,0.05);
+    if(Math.random()<0.15&&oc.stats.exp<10){ oc.stats.exp++; res.statUp="exp"; }
+  }
+  res.before=before;
+  oc.log.unshift({t:Date.now(),txt:(won?"🏆 Beat ":"💀 Lost to ")+res.oppName+(res.learned.length?" · learned "+res.learned.map(m=>m.name).join(", "):"")});
+  oc.log=oc.log.slice(0,40);
+  return res;
+}
+function renderOC(){
+  const el=$("#v-oc");
+  const oc=db.oc;
+  if(!oc){
+    el.innerHTML=`<div class="card" style="text-align:center;padding:24px 16px">
+      <div style="font-size:44px">🧬</div><h2 style="margin:8px 0">Create your OC</h2>
+      <div class="small" style="margin-bottom:14px">Your OC starts as the weakest being alive: 10-C, slower than a human, every stat at 1. Win fights to grow stronger, and every win gives a tiny chance to learn your enemy's attacks and transformations.</div>
+      <input id="ocName" placeholder="OC name" style="margin-bottom:10px">
+      <button class="pri" id="ocCreate" style="width:100%">Create OC</button></div>`;
+    $("#ocCreate").onclick=()=>{ db.oc=newOC($("#ocName").value.trim()); save(); renderOC(); };
+    return;
+  }
+  const effs=ocEffs(oc), pk=effs.reduce((a,b)=>b.ap>a.ap?b:a);
+  // opponents
+  const roster=db.chars.slice().sort((a,b)=>peak(a,src()).ap-peak(b,src()).ap);
+  if(ocSel.opp&&!anyChar(ocSel.opp)) ocSel.opp=null;
+  if(!ocSel.opp){ const next=NPCS.find(n=>formsEff(n,"own")[0].ap>=oc.ap-0.6)||NPCS[NPCS.length-1]; ocSel.opp=next.id; ocSel.form=null; }
+  const opp=anyChar(ocSel.opp);
+  const oppEffs=formsEff(opp,opp.npc?"own":src());
+  if(!ocSel.form||!opp.forms.find(f=>f.id===ocSel.form)) ocSel.form=opp.forms[0].id;
+  if(!effs.find(e=>e.form.id===ocSel.ocForm)) ocSel.ocForm=pk.form.id;
+  const oppE=oppEffs.find(e=>e.form.id===ocSel.form);
+  const ocE=effs.find(e=>e.form.id===ocSel.ocForm);
+  const p=predict({stats:oc.stats},ocE,opp,oppE,{tl:true});
+  const pct=p*100, pctTxt=pct>=1?pct.toFixed(0)+"%":pct>=0.01?pct.toFixed(2)+"%":"< 0.01%";
+  const L=learnables(oc,opp,ocSel.form);
+  const luck=oc.luck||1;
+  el.innerHTML=`
+    <div class="card"><div class="char">
+      ${oc.img?`<div class="avatar" style="width:60px;height:60px;background-image:url('${oc.img}')"></div>`:`<div class="avatar" style="width:60px;height:60px;font-size:22px;background:${colorFor(oc.name)}">${esc(initials(oc.name))}</div>`}
+      <div class="info"><h2 style="margin:0">${esc(oc.name)}</h2><div class="verse">${oc.wins}W / ${oc.losses}L · ${oc.abil.length} moves · ${oc.forms.length} forms</div></div>
+      <button class="sm" id="ocPicBtn" style="flex:none">📷</button><input type="file" id="ocPicFile" accept="image/*" style="display:none"></div>
+      <table class="ft" style="margin-top:10px">
+        <tr><th>Stat</th><th>Base</th><th>Peak${oc.forms.length?" ("+esc(pk.form.name)+")":""}</th></tr>
+        <tr><td>Attack</td><td style="color:${tierColor(oc.ap)}">${esc(tierName(oc.ap))}</td><td style="color:${tierColor(pk.ap)}">${esc(tierCode(pk.ap))}</td></tr>
+        <tr><td>Speed</td><td>${esc(speedName(oc.sp))}</td><td>${esc(speedName(pk.sp))}</td></tr>
+        <tr><td>Durability</td><td>${esc(tierName(oc.dur))}</td><td>${esc(tierCode(pk.dur))}</td></tr></table>
+      <div style="margin-top:8px">${STATS.map(([k,n])=>`<div class="stat"><span>${n}</span><div class="bar"><i style="width:${oc.stats[k]*10}%"></i></div><em>${oc.stats[k]}</em></div>`).join("")}</div>
+      ${oc.abil.length?`<div class="small" style="margin-top:8px">Learned moves</div><div class="chips">${oc.abil.map(a=>`<span class="chip">${esc(a)}</span>`).join("")}</div>`:""}
+      ${oc.forms.length?`<div class="small" style="margin-top:8px">Learned forms</div><div class="chips">${oc.forms.map(f=>`<span class="chip" style="border-color:var(--accent2)">${esc(f.name)}${f.tl?" ⏱":""} <span class="small">from ${esc(f.from)}</span></span>`).join("")}</div>`:""}
+    </div>
+
+    <div class="card">
+      <b>Choose your opponent</b>
+      <label>Opponent</label>
+      <select id="ocOpp">
+        <optgroup label="Training grounds">${NPCS.map(n=>`<option value="${n.id}" ${n.id===ocSel.opp?"selected":""}>${esc(n.name)} — ${esc(tierCode(formsEff(n,"own")[0].ap))}</option>`).join("")}</optgroup>
+        ${roster.length?`<optgroup label="Your characters">${roster.map(c=>`<option value="${c.id}" ${c.id===ocSel.opp?"selected":""}>${esc(c.name)} — ${esc(tierCode(formsEff(c,src())[0].ap))}</option>`).join("")}</optgroup>`:""}
+      </select>
+      <div class="row">
+        <div><label>Their form</label><select id="ocOppForm">${opp.forms.map((f,i)=>`<option value="${f.id}" ${f.id===ocSel.form?"selected":""}>${esc(f.name)} (${esc(tierCode(oppEffs[i].ap))})</option>`).join("")}</select></div>
+        <div><label>Your form</label><select id="ocMyForm">${effs.map(e=>`<option value="${e.form.id}" ${e.form.id===ocSel.ocForm?"selected":""}>${esc(e.form.name)}</option>`).join("")}</select></div>
+      </div>
+      <div class="verdict" style="margin-top:12px">
+        <div class="small">${esc(oc.name)} (${esc(tierCode(ocE.ap))}) vs ${esc(opp.name)} (${esc(tierCode(oppE.ap))})</div>
+        <div class="big">Win chance: ${pctTxt}</div>
+        <div class="meter"><i style="width:${Math.max(0.5,pct)}%;background:var(--good)"></i><i style="width:${100-Math.max(0.5,pct)}%;background:var(--accent)"></i></div>
+      </div>
+      ${L.length?`<div class="small" style="margin-top:12px">If you win, chance to learn:</div>
+        ${L.map(m=>`<div class="row" style="justify-content:space-between;margin-top:6px;font-size:14px"><span style="flex:1">${m.kind==="form"?"✨ ":"⚡ "}${esc(m.name)}</span><span class="small" style="flex:none">${fmtOdds(Math.max(1,Math.round(m.odds/luck)))}</span></div>`).join("")}`
+        :`<div class="small" style="margin-top:12px">Nothing new to learn from this opponent.</div>`}
+      <div class="row" style="margin-top:14px">
+        <button class="pri" id="ocFight">⚔️ Fight</button>
+        <button id="ocFight10">Fight ×10</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <b>Luck</b>
+      <div class="small" style="margin:4px 0 8px">Multiplies your chance to learn moves. ×1 uses the real odds.</div>
+      <div class="seg" id="ocLuck" style="margin:0">${[1,10,100,1000].map(v=>`<button data-l="${v}" class="${luck===v?"on":""}">×${v}</button>`).join("")}</div>
+    </div>
+
+    ${oc.log.length?`<div class="card"><b>Fight log</b>${oc.log.slice(0,15).map(l=>`<div class="small" style="margin-top:6px;color:var(--text)">${esc(l.txt)}</div>`).join("")}</div>`:""}
+
+    <div class="row" style="margin-bottom:10px">
+      <button id="ocToRoster">Add OC to characters</button>
+      <button id="ocReset" class="danger">Start over</button>
+    </div>`;
+  $("#ocOpp").onchange=e=>{ ocSel.opp=e.target.value; ocSel.form=null; renderOC(); };
+  $("#ocOppForm").onchange=e=>{ ocSel.form=e.target.value; renderOC(); };
+  $("#ocMyForm").onchange=e=>{ ocSel.ocForm=e.target.value; renderOC(); };
+  $("#ocFight").onclick=()=>doFights(1);
+  $("#ocFight10").onclick=()=>doFights(10);
+  el.querySelectorAll("#ocLuck button").forEach(b=>b.onclick=()=>{ oc.luck=+b.dataset.l; save(); renderOC(); });
+  $("#ocPicBtn").onclick=()=>$("#ocPicFile").click();
+  $("#ocPicFile").onchange=e=>{ const f=e.target.files[0]; if(!f) return; readPic(f,url=>{ oc.img=url; save(); renderOC(); }); e.target.value=""; };
+  let armed=false;
+  $("#ocReset").onclick=()=>{ if(!armed){ armed=true; $("#ocReset").textContent="Tap again to delete OC"; setTimeout(()=>{ armed=false; const b=$("#ocReset"); if(b) b.textContent="Start over"; },3000); return; }
+    db.oc=null; ocSel={opp:null,form:null,ocForm:null}; save(); renderOC(); };
+  $("#ocToRoster").onclick=()=>{
+    const fl=v=>Math.max(0,Math.floor(v));
+    let c=db.chars.find(x=>x.ocLink);
+    const forms=[{id:uid(),name:"Base",mult:1,apOv:null,spOv:null,tl:false}].concat(effs.slice(1).map(e=>({id:uid(),name:e.form.name,mult:1,apOv:fl(e.ap),spOv:fl(e.sp),tl:e.form.tl})));
+    const data={name:oc.name,verse:"Original character",img:oc.img,abil:oc.abil.join(", "),notes:`OC record: ${oc.wins}W / ${oc.losses}L`,
+      stats:{...oc.stats},ratings:{own:{tier:fl(oc.ap),speed:fl(oc.sp),dur:fl(oc.dur)},vsb:null,db:null},forms,ocLink:true};
+    if(c) Object.assign(c,data); else db.chars.push(newChar(data));
+    save(); toast(c?"OC updated in characters":"OC added to characters");
+  };
+}
+function readPic(file,cb){
+  const rd=new FileReader();
+  rd.onload=()=>{ const im=new Image(); im.onload=()=>{
+      const S=160, cv=document.createElement("canvas"); cv.width=S; cv.height=S;
+      const sc=Math.max(S/im.width,S/im.height), w=im.width*sc, h=im.height*sc;
+      cv.getContext("2d").drawImage(im,(S-w)/2,(S-h)/2,w,h); cb(cv.toDataURL("image/jpeg",0.8));
+    }; im.onerror=()=>toast("Couldn't read that picture"); im.src=rd.result; };
+  rd.readAsDataURL(file);
+}
+function doFights(n){
+  const oc=db.oc, opp=anyChar(ocSel.opp);
+  const before={ap:oc.ap,sp:oc.sp,dur:oc.dur};
+  let w=0,l=0,learned=[],ups={};
+  for(let i=0;i<n;i++){
+    const r=ocFightOnce(oc,opp,ocSel.form,ocSel.ocForm);
+    r.won?w++:l++; learned=learned.concat(r.learned); if(r.statUp) ups[r.statUp]=(ups[r.statUp]||0)+1;
+  }
+  save();
+  const ch=(label,a,b,fn)=>Math.floor(a)!==Math.floor(b)?`<div style="margin-top:6px">${label}: <span class="small">${esc(fn(a))}</span> → <b class="win">${esc(fn(b))}</b></div>`:"";
+  const statNames=Object.fromEntries(STATS);
+  $("#ocBox").innerHTML=`
+    <div style="text-align:center;font-size:48px">${n===1?(w?"🏆":"💀"):(w>l?"🏆":"💀")}</div>
+    <h2 style="text-align:center">${n===1?(w?"Victory!":"Defeated…"):`${w} wins · ${l} losses`}</h2>
+    <div class="small" style="text-align:center">vs ${esc(opp.name)}</div>
+    <div class="card" style="margin-top:12px">
+      ${ch("Attack",before.ap,oc.ap,tierName)}${ch("Speed",before.sp,oc.sp,speedName)}${ch("Durability",before.dur,oc.dur,tierName)}
+      ${Object.keys(ups).length?`<div style="margin-top:6px">Stats up: ${Object.entries(ups).map(([k,v])=>esc(statNames[k])+" +"+v).join(", ")}</div>`:""}
+      ${w&&Math.floor(before.ap)===Math.floor(oc.ap)&&Math.floor(before.sp)===Math.floor(oc.sp)?`<div class="small" style="margin-top:6px">You grew stronger, but not enough for a new tier yet.</div>`:""}
+      ${!w?`<div class="small" style="margin-top:6px">Losing still teaches you a little. Try a weaker opponent to level up.</div>`:""}
+    </div>
+    ${learned.length?`<div class="champ"><div class="small">🎉 YOU LEARNED</div>${learned.map(m=>`<div class="big">${m.kind==="form"?"✨ ":"⚡ "}${esc(m.name)}</div><div class="small">${fmtOdds(m.odds)} chance!</div>`).join("")}</div>`:""}
+    <button class="pri" id="ocOk" style="width:100%;margin-top:14px">Continue</button>`;
+  $("#ocOk").onclick=()=>{ closeSheet("ocSheet"); renderOC(); };
+  openSheet("ocSheet");
+}
 
 go("chars");
 </script>

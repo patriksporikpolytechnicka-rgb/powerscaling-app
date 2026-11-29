@@ -170,7 +170,7 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
       <textarea id="backupBox" style="margin-top:10px;display:none" placeholder="Paste backup text here"></textarea>
       <button id="btnDoImport" class="pri" style="margin-top:8px;display:none;width:100%">Restore from pasted backup</button>
     </div>
-    <div class="small" style="text-align:center;margin:10px 0">Powerscaler 2.2 · tier energy values are approximate</div>
+    <div class="small" style="text-align:center;margin:10px 0">Powerscaler 2.3 · tier energy values are approximate</div>
   </section>
 </main>
 
@@ -363,21 +363,32 @@ function newChar(o){
     forms:[{id:uid(),name:"Base",mult:1,apOv:null,spOv:null,tl:false}],feats:[]};
   return Object.assign(c,o||{});
 }
+const NARUTO_FORMS=[["Base (adult)",1,false],["Sage Mode",10,false],["Kurama Chakra Mode",5,false],
+  ["Kurama Link Mode",20,false],["Six Paths Sage Mode",5,false],["Baryon Mode",20,true]];
+function narutoForms(){ return NARUTO_FORMS.map(([n,m,tl])=>({id:uid(),name:n,mult:m,apOv:null,spOv:null,tl})); }
 function seedNaruto(){
-  const fB=uid(),fK=uid();
+  const forms=narutoForms();
   return newChar({name:"Naruto Uzumaki",verse:"Naruto",
     stats:{str:8,iq:6,hax:8,stam:10,skill:8,exp:9},
-    ratings:{own:{tier:T("6-B Country"),speed:S("Hypersonic"),dur:T("6-B Country")},
+    ratings:{own:{tier:T("6-A Continent"),speed:S("Hypersonic"),dur:T("6-A Continent")},
              vsb:{tier:T("7-B City"),speed:S("Hypersonic"),dur:T("7-B City")},
              db:{tier:T("6-A Continent"),speed:S("Massively Hypersonic"),dur:T("6-A Continent")}},
-    forms:[{id:fB,name:"Base (adult)",mult:1,apOv:null,spOv:null,tl:false},
-      {id:uid(),name:"Sage Mode",mult:10,apOv:null,spOv:null,tl:false},
-      {id:fK,name:"Kurama Link Mode",mult:1,apOv:T("5-C Moon"),spOv:null,tl:false},
-      {id:uid(),name:"Six Paths Sage Mode",mult:5,apOv:null,spOv:null,tl:false},
-      {id:uid(),name:"Baryon Mode",mult:20,apOv:null,spOv:null,tl:true}],
+    forms,
     abil:"Shadow Clones, Rasengan, Rasenshuriken, Sage Mode, Truth-Seeking Balls, Sensing, Lifespan drain (Baryon)",
-    notes:"Example entry. Baryon Mode has a short time limit.",
-    feats:[{id:uid(),desc:"Tanked Toneri's moon-splitting slash, then one-shot him",src:"The Last: Naruto the Movie",formId:fK,tons:3.5531e20,type:"feat"}]});
+    notes:"Example entry. Each multiplier stacks on the form before it (Sage x10, KCM x5 = x50 over base). Baryon Mode has a short time limit.",
+    feats:[{id:uid(),desc:"Tanked Toneri's moon-splitting slash, then one-shot him",src:"The Last: Naruto the Movie",formId:forms[3].id,tons:3.5531e20,type:"feat"}]});
+}
+// Fix the example Naruto saved by version 2.0-2.2 (Kurama Link Mode was a fixed tier, not a multiplier)
+function fixExampleNaruto(d){
+  if(d.fixNaruto1) return;
+  d.fixNaruto1=true;
+  const c=d.chars.find(x=>x.name==="Naruto Uzumaki"&&/^Example entry\. Baryon Mode/.test(x.notes||""));
+  if(!c) return;
+  const fresh=seedNaruto();
+  const klm=fresh.forms[3].id;
+  c.forms=fresh.forms; c.notes=fresh.notes;
+  c.ratings.own=fresh.ratings.own;
+  (c.feats||[]).forEach(f=>f.formId=klm);
 }
 function seed(){
   return {v:2,battles:[],settings:{src:"own",rules:{tl:true}},chars:[
@@ -421,7 +432,7 @@ function load(){
   try{ const d=JSON.parse(localStorage.getItem(KEY)); if(d&&d.chars) return migrate(d); }catch(e){}
   return seed();
 }
-let db=load(); save();
+let db=load(); fixExampleNaruto(db); save();
 function save(){ try{ localStorage.setItem(KEY,JSON.stringify(db)); }catch(e){ toast("Could not save — storage full? Try smaller pictures."); } }
 const byId=id=>db.chars.find(c=>c.id===id);
 const src=()=>db.settings.src||"own";
@@ -545,7 +556,9 @@ function showDetail(id){
     const p=peak(c,sk);
     return `<tr><td>${sn}${sk===k?" ✓":""}</td><td style="color:${tierColor(r.tier+.5)}">${esc(TIERS[r.tier].split(" ")[0])}</td><td style="color:${tierColor(p.ap)}">${esc(tierCode(p.ap))}</td></tr>`;
   }).join("");
-  const formRows=effs.map(e=>`<tr><td>${esc(e.form.name)}${e.form.tl?" ⏱":""}<div class="small">${e.idx===0?"base":(e.form.apOv!=null&&e.form.apOv!==""?"set tier":"×"+(+e.form.mult||1))}</div></td>
+  const mineE=formsEff(c,"own"), e0=energyOf(mineE[0].ap);
+  const totalX=i=>{ const r=energyOf(mineE[i].ap)/e0; return isFinite(r)&&r>0?"×"+Number(r.toPrecision(3)).toLocaleString():"—"; };
+  const formRows=effs.map(e=>`<tr><td>${esc(e.form.name)}${e.form.tl?" ⏱":""}<div class="small">${e.idx===0?"base":(e.form.apOv!=null&&e.form.apOv!==""?"set tier":"×"+(+e.form.mult||1)+" over "+esc(c.forms[e.idx-1].name))}${e.idx>0?" · total "+totalX(e.idx):""}</div></td>
     <td style="color:${tierColor(e.ap)}">${esc(tierName(e.ap))}<div class="small">${isFinite(energyOf(e.ap))?"≈ "+fmtTons(energyOf(e.ap)):""}</div></td><td>${esc(speedName(e.sp))}</td></tr>`).join("");
   const feats=(c.feats||[]).slice().sort((a,b)=>(b.tons||0)-(a.tons||0));
   const bestFeat=feats.find(f=>f.type==="feat"&&f.tons);

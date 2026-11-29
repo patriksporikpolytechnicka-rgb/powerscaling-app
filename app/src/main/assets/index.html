@@ -170,7 +170,7 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
       <textarea id="backupBox" style="margin-top:10px;display:none" placeholder="Paste backup text here"></textarea>
       <button id="btnDoImport" class="pri" style="margin-top:8px;display:none;width:100%">Restore from pasted backup</button>
     </div>
-    <div class="small" style="text-align:center;margin:10px 0">Powerscaler 2.1 · tier energy values are approximate</div>
+    <div class="small" style="text-align:center;margin:10px 0">Powerscaler 2.2 · tier energy values are approximate</div>
   </section>
 </main>
 
@@ -942,10 +942,16 @@ function newOC(name){
 // OC's effective stats in every form it knows
 function ocEffs(oc){
   const base={form:{id:"base",name:"Base",tl:false},ap:oc.ap,sp:oc.sp,dur:oc.dur};
-  return [base].concat(oc.forms.map((f,i)=>({form:{id:"f"+i,name:f.name,tl:f.tl},
-    ap: f.ratio ? boostAP(oc.ap,f.ratio) : clampT(oc.ap+(f.dAp||0)),
-    sp: f.spRatio ? boostSP(oc.sp,f.spRatio) : clampS(oc.sp+(f.dSp||0)),
-    dur: f.ratio ? boostAP(oc.dur,f.ratio) : clampT(oc.dur+(f.dAp||0))})));
+  const out=[base];
+  oc.forms.forEach((f,i)=>{
+    // stack on the previous form of the same chain if the OC knows it (Baryon on top of Six Paths), else on base
+    const par = (f.after && out.find(e=>e.form.name===f.after && e.form.from===f.from)) || base;
+    out.push({form:{id:"f"+i,name:f.name,tl:f.tl,from:f.from},
+      ap: f.ratio ? boostAP(par.ap,f.ratio) : clampT(par.ap+(f.dAp||0)),
+      sp: f.spRatio ? boostSP(par.sp,f.spRatio) : clampS(par.sp+(f.dSp||0)),
+      dur: f.ratio ? boostAP(par.dur,f.ratio) : clampT(par.dur+(f.dAp||0))});
+  });
+  return out;
 }
 // Odds (1 in N) of learning a move. Stronger = rarer.
 //   ability: ~1 in 100,000 at tier 4 (Goku base)  ·  form: ~1 in 100,000,000 at tier 5 (Baryon Mode)
@@ -962,11 +968,12 @@ function learnables(oc,opp,oppForm){
   opp.forms.forEach((f,i)=>{
     if(i===0||i>usedIdx) return;           // can only learn forms the enemy actually reached
     if(knownF.has((f.name+"|"+opp.name).toLowerCase())) return;
-    const e=effs[i], m0=mine[0], mi=mine[i];
+    // the form's own boost compared to the form right before it (Baryon = x20 over Six Paths, not over base)
+    const e=effs[i], m0=mine[i-1], mi=mine[i];
     const e1=energyOf(m0.ap), e2=energyOf(mi.ap), s1=speedOf(m0.sp), s2=speedOf(mi.sp);
     L.push({kind:"form",name:f.name,odds:formOdds(e.ap),tl:f.tl,
       ratio:isFinite(e1)&&isFinite(e2)?e2/e1:null, spRatio:isFinite(s1)&&isFinite(s2)?s2/s1:null,
-      dAp:mi.ap-m0.ap, dSp:mi.sp-m0.sp});
+      dAp:mi.ap-m0.ap, dSp:mi.sp-m0.sp, after:i>1?opp.forms[i-1].name:null});
   });
   return L;
 }
@@ -991,7 +998,7 @@ function ocFightOnce(oc,opp,oppForm,ocFormId){
       const chance=Math.min(1,(oc.luck||1)/m.odds);
       if(Math.random()<chance){
         if(m.kind==="ability"){ oc.abil.push(m.name); if(oc.stats.hax<10) oc.stats.hax++; }
-        else oc.forms.push({name:m.name,from:opp.name,tl:m.tl,ratio:m.ratio,spRatio:m.spRatio,dAp:m.dAp,dSp:m.dSp});
+        else oc.forms.push({name:m.name,from:opp.name,tl:m.tl,ratio:m.ratio,spRatio:m.spRatio,dAp:m.dAp,dSp:m.dSp,after:m.after});
         res.learned.push(m);
       }
     });
@@ -1065,7 +1072,7 @@ function renderOC(){
         <div class="meter"><i style="width:${Math.max(0.5,pct)}%;background:var(--good)"></i><i style="width:${100-Math.max(0.5,pct)}%;background:var(--accent)"></i></div>
       </div>
       ${L.length?`<div class="small" style="margin-top:12px">If you win, chance to learn:</div>
-        ${L.map(m=>`<div class="row" style="justify-content:space-between;margin-top:6px;font-size:14px"><span style="flex:1">${m.kind==="form"?"✨ ":"⚡ "}${esc(m.name)}</span><span class="small" style="flex:none">${fmtOdds(Math.max(1,Math.round(m.odds/luck)))}</span></div>`).join("")}`
+        ${L.map(m=>`<div class="row" style="justify-content:space-between;margin-top:6px;font-size:14px"><span style="flex:1">${m.kind==="form"?"✨ ":"⚡ "}${esc(m.name)}${m.kind==="form"&&m.ratio?` <span class="small">×${Number(m.ratio.toPrecision(2)).toLocaleString()}${m.after?" over "+esc(m.after):""}</span>`:""}</span><span class="small" style="flex:none">${fmtOdds(Math.max(1,Math.round(m.odds/luck)))}</span></div>`).join("")}`
         :`<div class="small" style="margin-top:12px">Nothing new to learn from this opponent.</div>`}
       <div class="row" style="margin-top:14px">
         <button class="pri" id="ocFight">⚔️ Fight</button>

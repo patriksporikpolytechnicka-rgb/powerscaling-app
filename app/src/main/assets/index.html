@@ -95,6 +95,15 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
 .champ{text-align:center;padding:18px;border-radius:14px;background:linear-gradient(135deg,#3a2a10,#161a22);border:1px solid #5a4318;margin-top:14px}
 .champ .big{font-size:22px;font-weight:800;margin-top:4px}
 .picrow{display:flex;gap:12px;align-items:center}
+/* S/A/B tier-list maker */
+.tlrow{display:flex;min-height:58px;margin-bottom:6px;border-radius:10px;overflow:hidden;background:var(--panel);border:1px solid var(--line)}
+.tlrow.tlover{border-color:var(--accent);background:#221a1a}
+.tllabel{flex:none;width:58px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:22px;color:#0d0f14;text-align:center;cursor:pointer}
+.tlitems{flex:1;display:flex;flex-wrap:wrap;gap:6px;padding:6px;align-items:center}
+.tlchip{display:flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:4px 10px 4px 4px;font-size:13px;touch-action:none;user-select:none;cursor:grab}
+.tlchip.sel{border-color:var(--accent);background:#3a1f19}
+.tlimg{width:24px;height:24px;border-radius:50%;background-size:cover;background-position:center;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff}
+.tlghost{position:fixed;z-index:100;pointer-events:none;opacity:.9;box-shadow:0 6px 18px rgba(0,0,0,.5)}
 /* battle effects */
 #battleBox{position:relative}
 .fcard{position:relative;overflow:visible}
@@ -160,6 +169,12 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
   </section>
 
   <section class="view" id="v-tiers">
+    <div class="seg" id="tierView">
+      <button data-tv="auto" class="on">📊 By rating</button>
+      <button data-tv="maker">🏷️ My S/A/B list</button>
+    </div>
+    <div id="tierMaker" style="display:none"></div>
+    <div id="tierAuto">
     <div class="seg" id="tierMode">
       <button data-m="ap" class="on">Attack potency</button>
       <button data-m="sp">Speed</button>
@@ -171,13 +186,16 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
       <button class="sm" id="tierShare" style="flex:none">📤 Share</button>
     </div>
     <div id="tierList"></div>
+    </div>
   </section>
 
   <section class="view" id="v-vs">
     <div class="seg" id="vsMode">
       <button data-m="1v1" class="on">1 vs 1</button>
       <button data-m="tour">Tournament</button>
+      <button data-m="grid">Grid</button>
     </div>
+    <div id="vsGrid" style="display:none"></div>
     <div id="vs1">
       <div class="vsgrid">
         <div><select id="vsA"></select><select id="vsAf"></select></div>
@@ -205,6 +223,11 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
       <button id="btnCheckUpd" style="width:100%">Check for updates</button>
     </div>
     <div class="card" style="margin-top:10px">
+      <b>🎯 Guess the tier</b>
+      <div class="small" style="margin:4px 0 10px">10 questions about your characters, forms and feats. How well do you know your own scaling?</div>
+      <button class="pri" id="btnQuiz" style="width:100%">Start quiz</button>
+    </div>
+    <div class="card" style="margin-top:10px">
       <b>🧮 Calc builder</b>
       <div class="small" style="margin:4px 0 10px">Work out the energy of a feat (crater, mountain, moon/planet, kinetic) or a speed from distance and time, and get the tier.</div>
       <button id="btnCalc" style="width:100%">Open calc builder</button>
@@ -229,7 +252,7 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
       <textarea id="backupBox" style="margin-top:10px;display:none" placeholder="Paste backup text here"></textarea>
       <button id="btnDoImport" class="pri" style="margin-top:8px;display:none;width:100%">Restore from pasted backup</button>
     </div>
-    <div class="small" style="text-align:center;margin:10px 0">Powerscaler 3.7 · tier energy values are approximate</div>
+    <div class="small" style="text-align:center;margin:10px 0">Powerscaler 3.8 · tier energy values are approximate</div>
   </section>
 </main>
 
@@ -321,6 +344,7 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
 <div class="sheet" id="chainSheet"><div class="box" id="chBox"></div></div>
 <div class="sheet" id="packSheet"><div class="box" id="packBox"></div></div>
 <div class="sheet" id="shareSheet"><div class="box" id="shareBox"></div></div>
+<div class="sheet" id="quizSheet"><div class="box" id="quizBox"></div></div>
 <div class="sheet" id="calcSheet"><div class="box" id="calcBox"></div></div>
 <div class="sheet" id="vsbSheet"><div class="box" id="vsbBox"></div></div>
 <div class="sheet" id="aiSheet"><div class="box" id="aiBox"></div></div>
@@ -538,7 +562,7 @@ function fixExampleNaruto3(d){
   if(f&&(f.apOv==null||f.apOv==="")) f.apOv=T("4-B Solar System");
 }
 let db=load(); fixExampleNaruto(db); fixExampleNaruto2(db); fixExampleNaruto3(db); applyExampleRarity(db); fixExampleNaruto4(db); save();
-function save(){ try{ if(typeof resolveChains==="function") resolveChains(); localStorage.setItem(KEY,JSON.stringify(db)); }catch(e){ toast("Could not save — storage full? Try smaller pictures."); } }
+function save(){ try{ if(typeof resolveChains==="function") resolveChains(); if(typeof recordHistory==="function") recordHistory(); localStorage.setItem(KEY,JSON.stringify(db)); }catch(e){ toast("Could not save — storage full? Try smaller pictures."); } }
 const byId=id=>db.chars.find(c=>c.id===id);
 const src=()=>db.settings.src||"own";
 const srcName=k=>(SOURCES.find(s=>s[0]===k)||SOURCES[0])[1];
@@ -635,8 +659,13 @@ document.querySelectorAll("#tierMode button").forEach(b=>b.onclick=()=>{
   tierMode=b.dataset.m; document.querySelectorAll("#tierMode button").forEach(x=>x.classList.toggle("on",x===b)); renderTiers();
 });
 $("#allForms").onchange=renderTiers;
+document.querySelectorAll("#tierView button").forEach(b=>b.onclick=()=>{ tierView=b.dataset.tv; renderTiers(); });
 $("#tierShare").onclick=()=>{ if(!db.chars.length){ toast("No characters yet"); return; } shareTierList(); };
 function renderTiers(){
+  document.querySelectorAll("#tierView button").forEach(b=>b.classList.toggle("on",b.dataset.tv===tierView));
+  $("#tierMaker").style.display=tierView==="maker"?"block":"none"; $("#tierAuto").style.display=tierView==="maker"?"none":"block";
+  $("#fab").style.display=tierView==="maker"?"none":"block";
+  if(tierView==="maker"){ renderMaker(); return; }
   const k=src(), all=$("#allForms").checked;
   let entries=[];
   db.chars.forEach(c=>{ if(all) formsEff(c,k).forEach(e=>entries.push({c,e})); else entries.push({c,e:peak(c,k)}); });
@@ -680,6 +709,7 @@ function showDetail(id){
       <table class="ft"><tr><th>Source</th><th>Base</th><th>Peak</th></tr>${ratingRows}</table>
       ${c.vsbSource?`<div class="small" style="margin-top:6px">VS Battles: <a href="${vsbUrl(c.vsbSource.page)}" target="_blank" style="color:var(--blue)">${esc(c.vsbSource.page)}</a> · ${esc(c.vsbSource.key)} · ${new Date(c.vsbSource.date).toLocaleDateString()}</div>`:""}
       <button class="sm" id="dVSB" style="margin-top:8px;width:100%">🌐 Import from VS Battles</button></div>
+    <div class="card"><div class="small">📈 Tier history</div>${historyChartHTML(c)}</div>
     <div class="card"><div class="small" style="margin-bottom:4px">Forms · ${esc(srcName(k))}${effs[0].fallback?" (no rating, using Mine)":""}</div>
       <table class="ft"><tr><th>Form</th><th>Attack potency</th><th>Speed</th></tr>${formRows}</table>
       <div class="small" style="margin-top:6px">⏱ = time-limited form. Durability follows attack potency.</div></div>
@@ -895,8 +925,9 @@ function predict(a,ea,b,eb,R){
 }
 function renderVs(){
   document.querySelectorAll("#vsMode button").forEach(x=>x.classList.toggle("on",x.dataset.m===vsMode));
-  $("#vs1").style.display=vsMode==="1v1"?"block":"none"; $("#vsTour").style.display=vsMode==="tour"?"block":"none";
+  $("#vs1").style.display=vsMode==="1v1"?"block":"none"; $("#vsTour").style.display=vsMode==="tour"?"block":"none"; $("#vsGrid").style.display=vsMode==="grid"?"block":"none";
   if(vsMode==="tour"){ renderTour(); return; }
+  if(vsMode==="grid"){ renderGrid(); return; }
   if(vs.a&&!byId(vs.a)) vs.a=null; if(vs.b&&!byId(vs.b)) vs.b=null;
   const a=byId(vs.a), b=byId(vs.b);
   $("#vsA").innerHTML=charOpts(vs.a); $("#vsB").innerHTML=charOpts(vs.b);
@@ -936,6 +967,7 @@ function renderVs(){
       <div class="meter"><i style="width:${pa}%;background:var(--blue)"></i><i style="width:${pb}%;background:var(--accent)"></i></div>
     </div>
     ${past.length?`<div class="small" style="margin-top:10px;text-align:center">Your past rulings: ${esc(a.name)} ${past.filter(x=>x.winner===a.id).length} – ${past.filter(x=>x.winner===b.id).length} ${esc(b.name)}</div>`:""}
+    ${radarHTML(a,ea,b,eb)}
     ${debateHTML(a,ea,b,eb,R)}
     <div class="row" style="margin-top:12px"><button class="pri" id="vsRecord">Record your verdict</button><button id="vsShare" style="flex:none">📤</button></div>`;
   $("#vsShare").onclick=()=>shareVersus(a,ea,b,eb,pa,fav?fav.name+" — "+word:"Too close to call",ruleTxt);
@@ -1042,6 +1074,7 @@ function renderHist(){
 $("#btnAI").onclick=()=>openAI();
 $("#btnVSBAll").onclick=()=>openVSBBulk();
 $("#btnCalc").onclick=()=>openCalc(false);
+$("#btnQuiz").onclick=()=>openQuiz();
 $("#btnExport").onclick=()=>{
   const txt=JSON.stringify(db), box=$("#backupBox");
   box.style.display="block"; box.value=txt; box.select();
@@ -2293,6 +2326,211 @@ function runCalc(){
   out.innerHTML=`<div class="small">${extra?esc(extra)+" · ":""}${J.toExponential(2).replace("e+","×10^")} J</div><div class="small">${fmtTons(tons)} of TNT</div><b style="color:${tierColor(p)}">${esc(tierName(p))}</b>`;
 }
 
+// ================= TIER HISTORY =================
+// A snapshot is stored whenever a character's base or peak tier changes (Mine / VS Battles / Death Battle).
+function tierSnap(c){
+  const o={t:Date.now()};
+  SOURCES.forEach(([k])=>{ if(k!=="own"&&!c.ratings[k]) return; const e=formsEff(c,k); o[k]=[Math.round(e[0].ap*100)/100,Math.round(e.reduce((a,b)=>b.ap>a.ap?b:a).ap*100)/100]; });
+  return o;
+}
+function recordHistory(){
+  if(!db||!db.chars) return;
+  db.chars.forEach(c=>{
+    try{
+      const s=tierSnap(c); c.hist=c.hist||[]; const last=c.hist[c.hist.length-1];
+      const key=x=>x?x.map(Math.floor).join(","):"-";
+      const changed=!last||SOURCES.some(([k])=>key(last[k])!==key(s[k]));
+      if(changed){ c.hist.push(s); if(c.hist.length>60) c.hist.splice(1,c.hist.length-60); }
+    }catch(e){}
+  });
+}
+function historyChartHTML(c){
+  const h=c.hist||[];
+  if(h.length<2) return `<div class="small" style="margin-top:6px">No changes yet. Every time this character's tier changes (edits, feats, chains, VS Battles imports), it's recorded here.</div>`;
+  const W=320,H=150,P=28, xs=i=>P+(W-P-8)*i/(h.length-1);
+  const vals=[].concat(...h.map(x=>SOURCES.map(([k])=>x[k]).filter(Boolean).flat()));
+  const lo=Math.floor(Math.min(...vals)), hi=Math.ceil(Math.max(...vals))+0.001;
+  const ys=v=>H-18-(H-30)*(v-lo)/Math.max(1,hi-lo);
+  const cols={own:"#ff4d2e",vsb:"#4da3ff",db:"#ffb020"};
+  let svg=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;margin-top:8px">`;
+  for(let t=Math.ceil(lo);t<=Math.floor(hi);t++) svg+=`<line x1="${P}" x2="${W-6}" y1="${ys(t)}" y2="${ys(t)}" stroke="#2a3140" stroke-width="1"/><text x="2" y="${ys(t)+4}" fill="#8a93a6" font-size="9">${esc(TIERS[Math.min(t,TIERS.length-1)].split(" ")[0])}</text>`;
+  SOURCES.forEach(([k])=>{
+    const pts=h.map((x,i)=>x[k]?[xs(i),ys(x[k][1])]:null).filter(Boolean);
+    if(pts.length<1) return;
+    svg+=`<polyline fill="none" stroke="${cols[k]}" stroke-width="2.5" points="${pts.map(p=>p.join(",")).join(" ")}"/>`+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${cols[k]}"/>`).join("");
+  });
+  svg+=`<text x="${P}" y="${H-2}" fill="#8a93a6" font-size="9">${new Date(h[0].t).toLocaleDateString()}</text><text x="${W-6}" y="${H-2}" fill="#8a93a6" font-size="9" text-anchor="end">${new Date(h[h.length-1].t).toLocaleDateString()}</text></svg>`;
+  const legend=SOURCES.filter(([k])=>h.some(x=>x[k])).map(([k,n])=>`<span style="color:${cols[k]}">● ${n}</span>`).join(" &nbsp; ");
+  const rows=h.slice(-6).reverse().map(x=>`<div class="small" style="margin-top:3px">${new Date(x.t).toLocaleDateString()} · ${SOURCES.filter(([k])=>x[k]).map(([k,n])=>`${n}: ${esc(tierCode(x[k][0]))} → peak ${esc(tierCode(x[k][1]))}`).join(" · ")}</div>`).join("");
+  return svg+`<div class="small">${legend} (peak tier)</div><div style="margin-top:6px">${rows}</div>`;
+}
+
+// ================= RADAR CHART =================
+function radarHTML(a,ea,b,eb){
+  const axes=[["Attack",e=>e.ap/(TIERS.length-1)*10,0],["Speed",e=>e.sp/(SPEEDS.length-1)*10,0],["Durability",e=>e.dur/(TIERS.length-1)*10,0],
+    ["Strength",null,"str"],["Intelligence",null,"iq"],["Hax",null,"hax"],["Stamina",null,"stam"],["Skill",null,"skill"],["Experience",null,"exp"]];
+  const N=axes.length, cx=160, cy=140, R=100;
+  const pt=(i,v)=>{ const ang=-Math.PI/2+i*2*Math.PI/N, r=R*Math.max(0,Math.min(10,v))/10; return [cx+r*Math.cos(ang),cy+r*Math.sin(ang)]; };
+  const val=(c,e,ax)=>ax[1]?ax[1](e):(+c.stats[ax[2]]||0);
+  let svg=`<svg viewBox="0 0 320 290" style="width:100%;max-width:420px;display:block;margin:6px auto 0">`;
+  [2.5,5,7.5,10].forEach(l=>{ svg+=`<polygon fill="none" stroke="#2a3140" points="${axes.map((_,i)=>pt(i,l).join(",")).join(" ")}"/>`; });
+  axes.forEach((ax,i)=>{ const [x,y]=pt(i,10), [lx,ly]=pt(i,12.2); svg+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#2a3140"/><text x="${lx}" y="${ly+3}" fill="#8a93a6" font-size="10" text-anchor="middle">${ax[0]}</text>`; });
+  [[a,ea,"#4da3ff"],[b,eb,"#ff4d2e"]].forEach(([c,e,col])=>{ svg+=`<polygon fill="${col}" fill-opacity=".22" stroke="${col}" stroke-width="2" points="${axes.map((ax,i)=>pt(i,val(c,e,ax)).join(",")).join(" ")}"/>`; });
+  return `<div class="card" style="margin-top:12px"><b>🕸️ Stat radar</b>${svg}</svg><div class="small" style="text-align:center"><span style="color:#4da3ff">● ${esc(a.name)}</span> &nbsp; <span style="color:#ff4d2e">● ${esc(b.name)}</span></div></div>`;
+}
+
+// ================= HEAD-TO-HEAD GRID =================
+let gridN=10;
+function renderGrid(){
+  const el=$("#vsGrid"), k=src(), R=rules();
+  if(db.chars.length<2){ el.innerHTML=`<div class="empty">Add at least two characters.</div>`; return; }
+  const list=db.chars.slice().sort((x,y)=>powerScore(y,k)-powerScore(x,k)).slice(0,gridN);
+  const pk=new Map(list.map(c=>[c.id,peak(c,k)]));
+  const P=list.map(x=>list.map(y=>x===y?null:predict(x,pk.get(x.id),y,pk.get(y.id),R)));
+  const avg=P.map(r=>{ const v=r.filter(z=>z!=null); return v.reduce((s,z)=>s+z,0)/v.length; });
+  const order=list.map((c,i)=>i).sort((i,j)=>avg[j]-avg[i]);
+  const col=p=>p==null?"#161a22":`hsl(${Math.round(p*120)},60%,${28+Math.abs(p-.5)*16}%)`;
+  const short=n=>n.split(" ")[0].slice(0,9);
+  el.innerHTML=`<div class="small" style="margin-bottom:8px">Win chance of each <b>row</b> against each <b>column</b> (strongest forms, ${esc(srcName(k))} ratings, your battle rules). Sorted by average win rate.</div>
+    <div class="row" style="margin-bottom:8px"><span class="small" style="flex:none">Show top</span>${[6,10,15,20].map(n=>`<button class="sm ${gridN===n?"pri":""}" data-gn="${n}" style="flex:none">${n}</button>`).join("")}</div>
+    <div style="overflow:auto;border:1px solid var(--line);border-radius:12px">
+    <table style="border-collapse:collapse;font-size:12px;min-width:100%">
+      <tr><th style="position:sticky;left:0;background:var(--panel);padding:6px;text-align:left;z-index:1">vs →</th>${order.map(j=>`<th style="padding:6px 4px;color:var(--dim);font-weight:500;writing-mode:vertical-rl;transform:rotate(180deg);height:70px">${esc(short(list[j].name))}</th>`).join("")}<th style="padding:6px;color:var(--accent2)">Avg</th></tr>
+      ${order.map(i=>`<tr><td style="position:sticky;left:0;background:var(--panel);padding:6px;white-space:nowrap;font-weight:600;z-index:1">${esc(list[i].name)}</td>
+        ${order.map(j=>{ const p=P[i][j]; return `<td data-gi="${i}" data-gj="${j}" style="background:${col(p)};text-align:center;padding:6px 4px;min-width:34px;color:#fff;cursor:pointer">${p==null?"—":Math.round(p*100)}</td>`; }).join("")}
+        <td style="text-align:center;font-weight:700;color:var(--accent2)">${Math.round(avg[i]*100)}%</td></tr>`).join("")}
+    </table></div>
+    <div class="small" style="margin-top:6px">Tap a cell to open that matchup.</div>`;
+  el.querySelectorAll("[data-gn]").forEach(b=>b.onclick=()=>{ gridN=+b.dataset.gn; renderGrid(); });
+  el.querySelectorAll("[data-gi]").forEach(td=>td.onclick=()=>{ const i=+td.dataset.gi,j=+td.dataset.gj; if(i===j) return;
+    vs={a:list[i].id,af:null,b:list[j].id,bf:null}; vsMode="1v1"; renderVs(); window.scrollTo(0,0); });
+}
+
+// ================= S/A/B TIER-LIST MAKER =================
+const TL_ROWS=[["S","#ff4d2e"],["A","#ffb020"],["B","#e8d43a"],["C","#3ecf8e"],["D","#4da3ff"],["F","#b26bff"]];
+let tierView="auto", tlSel=null;
+function tl(){ db.tierlist=db.tierlist||{title:"My tier list",rows:{},labels:{}}; return db.tierlist; }
+function renderMaker(){
+  const T0=tl(), placed=new Set(Object.values(T0.rows).flat());
+  Object.keys(T0.rows).forEach(r=>T0.rows[r]=T0.rows[r].filter(id=>byId(id)));
+  const pool=db.chars.filter(c=>!placed.has(c.id)).sort((a,b)=>a.name.localeCompare(b.name));
+  const chip=c=>`<div class="tlchip ${tlSel===c.id?"sel":""}" data-tl="${c.id}">${c.img?`<span class="tlimg" style="background-image:url('${c.img}')"></span>`:`<span class="tlimg" style="background:${colorFor(c.verse||c.name)}">${esc(initials(c.name))}</span>`}${esc(c.name)}</div>`;
+  $("#tierMaker").innerHTML=`<input id="tlTitle" value="${esc(T0.title)}" style="margin-bottom:10px;font-weight:700">
+    <div class="small" style="margin-bottom:8px">Drag a character onto a row, or tap it and then tap a row. Tap a row letter to rename it.</div>
+    ${TL_ROWS.map(([r,col])=>`<div class="tlrow" data-row="${r}"><div class="tllabel" data-lbl="${r}" style="background:${col}">${esc((T0.labels||{})[r]||r)}</div>
+      <div class="tlitems">${(T0.rows[r]||[]).map(id=>chip(byId(id))).join("")}</div></div>`).join("")}
+    <div class="tlrow" data-row="pool" style="margin-top:12px"><div class="tllabel" style="background:var(--panel2);color:var(--dim);font-size:11px">Not<br>ranked</div>
+      <div class="tlitems">${pool.map(chip).join("")||`<span class="small">Everyone is ranked!</span>`}</div></div>
+    <div class="row" style="margin-top:12px"><button id="tlShare" class="pri">📤 Share as image</button><button id="tlClear">Reset</button></div>`;
+  const M=$("#tierMaker");
+  $("#tlTitle").oninput=e=>{ T0.title=e.target.value; save(); };
+  M.querySelectorAll("[data-lbl]").forEach(l=>l.onclick=e=>{ e.stopPropagation(); if(tlSel) return moveTo(l.dataset.lbl);
+    const cur=(T0.labels||{})[l.dataset.lbl]||l.dataset.lbl; l.innerHTML=`<input value="${esc(cur)}" style="width:52px;padding:4px;font-size:13px;text-align:center">`;
+    const inp=l.querySelector("input"); inp.focus(); inp.select(); inp.onblur=()=>{ T0.labels=T0.labels||{}; T0.labels[l.dataset.lbl]=inp.value.trim().slice(0,12)||l.dataset.lbl; save(); renderMaker(); };
+    inp.onkeydown=ev=>{ if(ev.key==="Enter") inp.blur(); }; inp.onclick=ev=>ev.stopPropagation(); });
+  M.querySelectorAll(".tlrow").forEach(r=>r.onclick=()=>{ if(tlSel) moveTo(r.dataset.row); });
+  $("#tlShare").onclick=shareMaker;
+  let armed=false; $("#tlClear").onclick=()=>{ if(!armed){ armed=true; $("#tlClear").textContent="Tap again to reset"; setTimeout(()=>{ armed=false; const b=$("#tlClear"); if(b) b.textContent="Reset"; },3000); return; } T0.rows={}; save(); renderMaker(); };
+  // drag & drop with pointer events (works with touch and mouse); a short tap selects instead
+  M.querySelectorAll(".tlchip").forEach(ch=>{
+    ch.onpointerdown=e=>{
+      e.preventDefault(); const id=ch.dataset.tl, sx=e.clientX, sy=e.clientY; let ghost=null, over=null;
+      const move=ev=>{
+        if(!ghost&&Math.hypot(ev.clientX-sx,ev.clientY-sy)<8) return;
+        if(!ghost){ ghost=ch.cloneNode(true); ghost.classList.add("tlghost"); document.body.appendChild(ghost); ch.style.opacity=".3"; }
+        ghost.style.left=(ev.clientX-30)+"px"; ghost.style.top=(ev.clientY-18)+"px";
+        const t=document.elementFromPoint(ev.clientX,ev.clientY), row=t&&t.closest(".tlrow");
+        if(over&&over!==row) over.classList.remove("tlover"); over=row; if(row) row.classList.add("tlover");
+      };
+      const up=ev=>{
+        document.removeEventListener("pointermove",move); document.removeEventListener("pointerup",up);
+        if(over) over.classList.remove("tlover");
+        if(!ghost){ tlSel=tlSel===id?null:id; renderMaker(); return; }
+        ghost.remove(); ch.style.opacity="";
+        if(over){ tlSel=id; moveTo(over.dataset.row); } else renderMaker();
+      };
+      document.addEventListener("pointermove",move); document.addEventListener("pointerup",up);
+    };
+  });
+}
+function moveTo(row){
+  const T0=tl(), id=tlSel; if(!id) return;
+  Object.keys(T0.rows).forEach(r=>T0.rows[r]=T0.rows[r].filter(x=>x!==id));
+  if(row!=="pool"){ T0.rows[row]=T0.rows[row]||[]; T0.rows[row].push(id); }
+  tlSel=null; save(); renderMaker();
+}
+function shareMaker(){
+  const T0=tl(), rows=TL_ROWS.map(([r,col])=>({r,col,label:(T0.labels||{})[r]||r,names:(T0.rows[r]||[]).map(id=>byId(id)).filter(Boolean).map(c=>c.name)}));
+  // work out height: names wrap inside each row
+  const cv=document.createElement("canvas").getContext("2d"); cv.font="600 30px system-ui";
+  const layout=rows.map(r=>{ let x=0,lines=1; r.names.forEach(n=>{ const w=cv.measureText(n).width+40; if(x+w>840){ lines++; x=0; } x+=w+12; }); return Math.max(1,lines); });
+  const h=200+layout.reduce((s,l)=>s+l*58+28,0)+60;
+  shareCanvas(h,T0.title||"My tier list",(g,W)=>{
+    let y=190;
+    rows.forEach((r,i)=>{
+      const rh=layout[i]*58+16;
+      g.fillStyle=r.col; g.fillRect(60,y,130,rh); g.fillStyle="#1e2430"; g.fillRect(190,y,W-250,rh);
+      g.textAlign="center"; txt(g,r.label,125,y+rh/2+16,"900 44px system-ui","#0d0f14",120); g.textAlign="left";
+      let x=210, yy=y+14;
+      r.names.forEach(n=>{ g.font="600 30px system-ui"; const w=g.measureText(n).width+40; if(x+w>W-70){ x=210; yy+=58; }
+        g.fillStyle="#2a3140"; if(g.roundRect){ g.beginPath(); g.roundRect(x,yy,w,46,23); g.fill(); } else g.fillRect(x,yy,w,46);
+        txt(g,n,x+20,yy+33,"600 30px system-ui","#e8ebf1"); x+=w+12; });
+      y+=rh+12;
+    });
+  });
+}
+
+// ================= GUESS THE TIER QUIZ =================
+let QZ=null;
+function quizQuestion(){
+  const k="own", chars=db.chars.filter(c=>!c.ocLink);
+  const featPool=[]; chars.forEach(c=>(c.feats||[]).forEach(f=>{ if(f.tons>0) featPool.push({c,f}); }));
+  const types=["form","form","versus"]; if(featPool.length) types.push("feat");
+  const type=types[Math.floor(Math.random()*types.length)];
+  const tierOptions=correct=>{ const set=new Set([correct]); let tries=0; while(set.size<4&&tries++<50){ const d=Math.round((Math.random()*2-1)*3); const v=correct+(d||1); if(v>=0&&v<TIERS.length) set.add(v); }
+    return [...set].sort(()=>Math.random()-.5); };
+  if(type==="versus"&&chars.length>=2){
+    let a,b,tries=0; do{ a=chars[Math.floor(Math.random()*chars.length)]; b=chars[Math.floor(Math.random()*chars.length)]; }while((a===b||Math.abs(peak(a,k).ap-peak(b,k).ap)<0.3)&&tries++<30);
+    if(a!==b){ const pa=peak(a,k), pb=peak(b,k), win=pa.ap>pb.ap?a:b;
+      return {q:`Who has the higher attack tier at full power?`,sub:`${a.name} (${pa.form.name}) vs ${b.name} (${pb.form.name})`,opts:[a.name,b.name],ans:win.name,
+        explain:`${a.name}: ${tierName(pa.ap)} · ${b.name}: ${tierName(pb.ap)}`}; }
+  }
+  if(type==="feat"){ const {c,f}=featPool[Math.floor(Math.random()*featPool.length)], t=Math.floor(posOfEnergy(f.tons));
+    return {q:`What tier is this feat?`,sub:`"${f.desc}" — ${c.name}`,opts:tierOptions(t).map(i=>TIERS[i]),ans:TIERS[t],explain:`${fmtTons(f.tons)} of TNT = ${TIERS[t]}`}; }
+  const c=chars[Math.floor(Math.random()*chars.length)], effs=formsEff(c,k), e=effs[Math.floor(Math.random()*effs.length)], t=Math.floor(e.ap);
+  return {q:`What's the attack tier?`,sub:`${c.name}${c.forms.length>1?" — "+e.form.name:""}${c.verse?" ("+c.verse+")":""}`,opts:tierOptions(t).map(i=>TIERS[i]),ans:TIERS[t],
+    explain:`In your "Mine" ratings, ${c.name}${c.forms.length>1?" ("+e.form.name+")":""} is ${TIERS[t]}.`};
+}
+function openQuiz(){
+  if(db.chars.length<3){ toast("Add at least 3 characters (try 📦 Packs)"); return; }
+  QZ={n:0,score:0,streak:0,cur:null,answered:false}; nextQuiz(); openSheet("quizSheet");
+}
+function nextQuiz(){
+  if(QZ.n>=10){
+    db.settings.quizBest=Math.max(db.settings.quizBest||0,QZ.score); save();
+    $("#quizBox").innerHTML=`<div style="text-align:center;font-size:52px">${QZ.score>=8?"🏆":QZ.score>=5?"👍":"📚"}</div><h2 style="text-align:center">${QZ.score} / 10</h2>
+      <div class="small" style="text-align:center">Best score: ${db.settings.quizBest}/10</div>
+      <button class="pri" id="qzAgain" style="width:100%;margin-top:14px">Play again</button><button id="qzClose" style="width:100%;margin-top:8px">Close</button>`;
+    $("#qzAgain").onclick=openQuiz; $("#qzClose").onclick=()=>closeSheet("quizSheet"); return;
+  }
+  QZ.cur=quizQuestion(); QZ.answered=false; QZ.n++;
+  const q=QZ.cur;
+  $("#quizBox").innerHTML=`<div class="row"><span class="small" style="flex:1">Question ${QZ.n}/10</span><span class="small" style="flex:none">Score ${QZ.score} · 🔥 ${QZ.streak}</span></div>
+    <h2 style="margin-top:10px">🎯 ${esc(q.q)}</h2><div class="card" style="margin-top:8px;font-size:16px;font-weight:600">${esc(q.sub)}</div>
+    ${q.opts.map((o,i)=>`<button data-qo="${i}" style="width:100%;margin-top:8px;text-align:left">${esc(o)}</button>`).join("")}
+    <div id="qzExp" style="margin-top:10px"></div>
+    <button id="qzQuit" style="width:100%;margin-top:10px">Quit</button>`;
+  $("#qzQuit").onclick=()=>closeSheet("quizSheet");
+  $("#quizBox").querySelectorAll("[data-qo]").forEach(b=>b.onclick=()=>{
+    if(QZ.answered) return; QZ.answered=true;
+    const pick=q.opts[+b.dataset.qo], ok=pick===q.ans;
+    if(ok){ QZ.score++; QZ.streak++; sfx("heal"); } else { QZ.streak=0; sfx("guard"); }
+    $("#quizBox").querySelectorAll("[data-qo]").forEach(x=>{ const o=q.opts[+x.dataset.qo]; if(o===q.ans){ x.style.background="#13351f"; x.style.color="var(--good)"; } else if(x===b) { x.style.background="#3a1717"; x.style.color="#ff8a7a"; } });
+    $("#qzExp").innerHTML=`<div class="calcout">${ok?"✅ Correct!":"❌ Not quite."}<div class="small" style="margin-top:4px">${esc(q.explain)}</div></div><button class="pri" id="qzNext" style="width:100%;margin-top:10px">${QZ.n>=10?"See score":"Next ▶"}</button>`;
+    $("#qzNext").onclick=nextQuiz;
+  });
+}
+
 // ================= SCALING CHAINS =================
 // A chain says "my form X is above / equal to their form Y". The base tier (Mine) of a character
 // with chains is calculated from them, so changing Toneri moves everyone who scales from him.
@@ -2400,6 +2638,48 @@ const PACKS=[
   ["Yuji Itadori","7-C Town","Hypersonic",[9,5,4,9,8,6],"Divergent Fist:common, Black Flash:epic",[["Base"]]],
   ["Megumi Fushiguro","7-C Town","Hypersonic",[5,8,7,6,7,6],"Ten Shadows:rare, Chimera Shadow Garden:epic",[["Base"]]],
   ["Mahoraga","7-B City","Massively Hypersonic",[9,4,9,9,8,7],"Sword of Extermination:epic, Adaptation:mythic",[["Base"]]]]}
+ ,{id:"mha",name:"My Hero Academia",chars:[
+  ["All Might","7-B City","Massively Hypersonic",[10,7,3,7,9,10],"Detroit Smash:rare, Texas Smash:rare, United States of Smash:legendary",[["Prime"],["100% One For All",3,"epic",true]]],
+  ["Izuku Midoriya","7-C Town","Hypersonic",[8,9,6,7,8,6],"Delaware Smash:common, Blackwhip:rare, Float:uncommon, Danger Sense:epic",[["Full Cowl 20%"],["Full Cowl 45%",3,"rare"],["100% One For All",5,"legendary",true]]],
+  ["Katsuki Bakugo","7-C Town","Hypersonic",[7,8,5,8,9,6],"AP Shot:uncommon, Howitzer Impact:rare, Cluster:epic",[["Base"]]],
+  ["Tomura Shigaraki","7-B City","Massively Hypersonic",[8,8,10,9,7,7],"Decay:mythic, All For One Quirks:legendary, Regeneration:epic",[["Base"],["Fully Awakened",3,"legendary"]]],
+  ["All For One","7-B City","Massively Hypersonic",[8,10,10,7,9,10],"Quirk Theft:mythic, Air Cannon:rare, Rivet Stab:rare",[["Base"]]],
+  ["Endeavor","7-C Town","Hypersonic",[8,7,4,7,9,10],"Hellflame:rare, Prominence Burn:legendary",[["Base"]]]]}
+ ,{id:"ds",name:"Demon Slayer",chars:[
+  ["Tanjiro Kamado","8-B City Block","Supersonic",[7,7,6,8,8,6],"Water Breathing:common, Hinokami Kagura:epic, Sun Breathing:legendary",[["Base"],["Demon Slayer Mark",3,"epic",true]]],
+  ["Kyojuro Rengoku","8-A Multi-City Block","Hypersonic",[8,7,4,9,9,8],"Flame Breathing:rare, Ninth Form: Rengoku:legendary",[["Base"]]],
+  ["Gyomei Himejima","8-A Multi-City Block","Hypersonic",[10,8,4,10,10,9],"Stone Breathing:rare, Volcanic Rock:epic",[["Base"],["Demon Slayer Mark",3,"epic",true]]],
+  ["Kokushibo","8-A Multi-City Block","Hypersonic",[9,9,8,10,10,10],"Moon Breathing:epic, Regeneration:rare",[["Base"],["Final Form",3,"legendary"]]],
+  ["Yoriichi Tsugikuni","7-C Town","Massively Hypersonic",[9,9,9,9,10,10],"Sun Breathing:mythic, See-Through World:legendary",[["Base"]]],
+  ["Muzan Kibutsuji","7-C Town","Hypersonic",[9,9,9,10,7,10],"Blood Demon Art:epic, Biokinesis:rare, Regeneration:legendary",[["Base"],["Final Form",3,"legendary"]]]]}
+ ,{id:"hxh",name:"Hunter x Hunter",chars:[
+  ["Gon Freecss","8-C Building","Supersonic",[8,4,4,8,7,5],"Jajanken:rare",[["Base"],["Adult Gon","7-C Town","mythic",true]]],
+  ["Killua Zoldyck","8-C Building","Hypersonic",[7,9,6,7,9,8],"Lightning Palm:rare, Narukami:epic",[["Base"],["Godspeed",3,"legendary",true,"Massively Hypersonic"]]],
+  ["Hisoka Morow","8-C Building","Hypersonic",[7,9,7,8,9,9],"Bungee Gum:epic, Texture Surprise:uncommon",[["Base"]]],
+  ["Chrollo Lucilfer","8-C Building","Hypersonic",[6,10,9,7,9,9],"Skill Hunter:mythic, Indoor Fish:epic",[["Base"]]],
+  ["Isaac Netero","7-C Town","Massively Hypersonic",[8,9,7,6,10,10],"Hundred-Type Guanyin Bodhisattva:legendary, Zero Hand:mythic",[["Base"]]],
+  ["Meruem","7-B City","Massively Hypersonic",[10,10,8,10,10,6],"Aura Synthesis:legendary, Photon:epic, Regeneration:rare",[["Base"],["Post-Rose",3,"mythic"]]]]}
+ ,{id:"aot",name:"Attack on Titan",chars:[
+  ["Levi Ackerman","9-A Small Building","Subsonic",[6,8,2,8,10,9],"ODM Gear:common, Spinning Slash:rare",[["Base"]]],
+  ["Mikasa Ackerman","9-A Small Building","Subsonic",[6,7,2,8,9,7],"ODM Gear:common, Thunder Spears:rare",[["Base"]]],
+  ["Reiner Braun","9-B Wall","Superhuman",[5,6,3,7,6,7],"Armored Titan:epic, Hardening:rare",[["Human"],["Armored Titan",1000,"epic"]]],
+  ["Zeke Yeager","9-B Wall","Superhuman",[4,9,7,6,6,8],"Beast Titan:epic, Rock Barrage:rare, Royal Blood Scream:legendary",[["Human"],["Beast Titan",1000,"epic"]]],
+  ["Armin Arlert","9-B Wall","Superhuman",[3,10,4,5,4,6],"Colossal Titan:legendary, Steam Release:rare",[["Human"],["Colossal Titan","7-C Town","legendary"]]],
+  ["Eren Yeager","9-B Wall","Superhuman",[6,6,8,8,7,7],"Attack Titan:epic, Hardening:rare, Future Memories:legendary, The Rumbling:mythic",[["Human"],["Attack Titan",1000,"epic"],["Founding Titan","6-C Island","mythic"]]]]}
+ ,{id:"marvel",name:"Marvel (comics)",chars:[
+  ["Spider-Man","7-B City","Massively Hypersonic",[7,9,5,7,8,9],"Web Swing:common, Spider-Sense:epic, Maximum Spider:rare",[["Base"]]],
+  ["Hulk","4-B Solar System","Massively FTL",[10,3,4,10,6,9],"Thunderclap:rare, Gamma Regeneration:epic",[["Base"],["World Breaker",10,"legendary"]]],
+  ["Thor","4-A Multi-Solar System","Massively FTL+",[10,7,7,9,9,10],"Mjolnir Throw:rare, God Blast:legendary, Lightning:epic",[["Base"],["King Thor",10,"mythic"]]],
+  ["Silver Surfer","4-A Multi-Solar System","Massively FTL+",[8,8,9,9,7,10],"Power Cosmic:legendary, Matter Manipulation:epic",[["Base"]]],
+  ["Doctor Strange","4-A Multi-Solar System","Massively FTL+",[4,10,10,7,8,10],"Eye of Agamotto:mythic, Crimson Bands of Cyttorak:epic, Astral Projection:rare",[["Base"]]],
+  ["Thanos","4-A Multi-Solar System","Massively FTL+",[10,10,8,10,9,10],"Cosmic Blast:rare, Infinity Gauntlet Snap:mythic",[["Base"],["Infinity Gauntlet","1-C Complex Multiverse","mythic",false,"Irrelevant"]]]]}
+ ,{id:"dc",name:"DC (comics)",chars:[
+  ["Batman","9-B Wall","Subsonic",[5,10,4,7,10,10],"Batarang:common, Prep Time:legendary, Martial Arts:rare",[["Base"],["Hellbat Armor","4-B Solar System","mythic",false,"Massively FTL"]]],
+  ["Wonder Woman","4-B Solar System","Massively FTL",[9,8,6,9,10,10],"Lasso of Truth:epic, Bracelets of Submission:rare",[["Base"]]],
+  ["The Flash","7-B City","Massively FTL+",[5,8,9,7,7,8],"Infinite Mass Punch:legendary, Speed Force:mythic, Phasing:epic",[["Base"]]],
+  ["Green Lantern","4-B Solar System","Massively FTL",[6,7,8,8,7,8],"Power Ring Constructs:epic",[["Base"]]],
+  ["Doomsday","4-B Solar System","Massively FTL",[10,2,7,10,6,6],"Reactive Evolution:mythic, Bone Spikes:rare",[["Base"]]],
+  ["Darkseid","4-A Multi-Solar System","Massively FTL+",[10,10,9,10,8,10],"Omega Beams:legendary, Omega Effect:mythic",[["Base"],["True Form","High 3-A Universe+","mythic",false,"Massively FTL+"]]]]}
 ];
 function packToChar(p,row){
   const [name,tier,speed,s,ab,forms]=row;

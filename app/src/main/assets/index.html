@@ -229,7 +229,7 @@ table.ft th{color:var(--dim);font-weight:500;font-size:11px;text-transform:upper
       <textarea id="backupBox" style="margin-top:10px;display:none" placeholder="Paste backup text here"></textarea>
       <button id="btnDoImport" class="pri" style="margin-top:8px;display:none;width:100%">Restore from pasted backup</button>
     </div>
-    <div class="small" style="text-align:center;margin:10px 0">Powerscaler 3.6 · tier energy values are approximate</div>
+    <div class="small" style="text-align:center;margin:10px 0">Powerscaler 3.7 · tier energy values are approximate</div>
   </section>
 </main>
 
@@ -2101,6 +2101,16 @@ async function openVSBBulk(){
   };
 }
 // v3.5: the example Naruto had a made-up VS Battles / Death Battle rating — remove it
+// v3.7: Momoshiki and Isshiki are 4-A (but below Baryon Naruto)
+function fixBorutoPack(d){
+  if(d.fixBoruto1) return; d.fixBoruto1=true;
+  const fromPack=c=>/^From the Naruto pack/.test(c.notes||"");
+  const m=d.chars.find(c=>c.name==="Momoshiki Otsutsuki"&&fromPack(c));
+  if(m&&m.ratings.own.tier===T("5-B Planet")){ m.ratings.own={tier:T("4-B Solar System"),speed:S("Massively FTL"),dur:T("4-B Solar System")}; }
+  if(d.chars.some(c=>fromPack(c))&&!d.chars.some(c=>c.name==="Isshiki Otsutsuki")){
+    const row=PACKS[0].chars.find(r=>r[0]==="Isshiki Otsutsuki"); d.chars.push(packToChar(PACKS[0],row));
+  }
+}
 function fixExampleNaruto4(d){
   if(d.fixNaruto4) return; d.fixNaruto4=true;
   const c=d.chars.find(x=>x.name==="Naruto Uzumaki"&&/^Example entry/.test(x.notes||""));
@@ -2361,7 +2371,8 @@ const PACKS=[
   ["Madara Uchiha","6-A Continent","Massively Hypersonic",[8,9,9,9,10,10],"Wood Release:rare, Meteor Drop:epic, Limbo:legendary, Infinite Tsukuyomi:mythic",[["Edo Tensei"],["Perfect Susanoo",10,"epic"],["Ten-Tails Jinchuriki","4-B Solar System","mythic"]]],
   ["Itachi Uchiha","7-B City","Massively Hypersonic",[5,10,9,4,9,9],"Fireball Jutsu:common, Tsukuyomi:epic, Amaterasu:epic, Izanami:legendary",[["Base"],["Susanoo",20,"epic",true]]],
   ["Toneri Otsutsuki","5-C Moon","Massively Hypersonic",[7,7,8,7,6,6],"Puppet Control:uncommon, Golden Wheel Reincarnation Explosion:epic, Moon-Splitting Slash:legendary",[["Base"],["Tenseigan Chakra Mode",10,"legendary"]]],
-  ["Momoshiki Otsutsuki","5-B Planet","Sub-Relativistic",[8,8,9,8,7,8],"Jutsu Absorption:epic, Giant Rasengan:rare, Truth-Seeking Balls:legendary",[["Base"],["Fused with Kinshiki",10,"mythic"]]],
+  ["Momoshiki Otsutsuki","4-B Solar System","Massively FTL",[8,8,9,8,7,8],"Jutsu Absorption:epic, Giant Rasengan:rare, Truth-Seeking Balls:legendary",[["Base"],["Fused with Kinshiki",10,"mythic"]]],
+  ["Isshiki Otsutsuki","4-B Solar System","Massively FTL+",[8,9,10,8,9,10],"Rinnegan Teleport:epic, Sukunahikona:legendary, Daikokuten:legendary",[["Jigen's body"],["Full power",15,"mythic"]]],
   ["Kaguya Otsutsuki","4-B Solar System","Massively FTL",[7,6,10,9,5,9],"All-Killing Ash Bones:epic, Dimension Travel:legendary, Expansive Truth-Seeking Ball:mythic",[["Base"]]]]},
  {id:"db",name:"Dragon Ball",chars:[
   ["Vegeta","4-B Solar System","Massively FTL",[9,7,4,8,9,9],"Galick Gun:rare, Big Bang Attack:rare, Final Flash:epic",[["Base (Super)"],["Super Saiyan",50,"rare"],["Super Saiyan Blue","High 3-A Universe+","legendary",false,"Massively FTL+"],["Ultra Ego","High 3-A Universe+","mythic",false,"Massively FTL+"]]],
@@ -2639,6 +2650,7 @@ $("#btnCheckUpd").onclick=()=>checkUpdate(true);
 updInfoText();
 setTimeout(()=>checkUpdate(false),1500);
 
+fixBorutoPack(db);
 initOCs(); save();
 go("chars");
 </script>
